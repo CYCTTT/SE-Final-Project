@@ -1,0 +1,47 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>使用者登入｜管院空間管理系統</title>
+    <link rel="stylesheet" href="css/login.css">
+</head>
+<body>
+
+    <div class="login-container">
+        <h1>管院空間管理系統</h1>
+        <h2>使用者登入</h2>
+        <p>請輸入您的帳號與密碼</p>
+
+        <form id="loginForm">
+            <label for="username">帳號</label>
+            <input
+                type="text"
+                id="username"
+                placeholder="請輸入帳號"
+                required
+            >
+
+            <label for="password">密碼</label>
+            <input
+                type="password"
+                id="password"
+                placeholder="請輸入密碼"
+                required
+            >
+
+            <button type="submit" id="loginButton">登入</button>
+        </form>
+
+        <p id="message"></p>
+
+        <div class="links">
+            <a href="index.html">返回首頁</a>
+            <a href="register.html">尚未註冊？建立帳號</a>
+        </div>
+    </div>
+
+    <script src="js/login.js"></script>
+</body>
+</html>

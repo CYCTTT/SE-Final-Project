@@ -1,23 +1,38 @@
 
+import os
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from database import test_database
 from accounts import router as accounts_router
-import os
 from dotenv import load_dotenv
 from starlette.middleware.sessions import SessionMiddleware
+
 load_dotenv()
 
 app = FastAPI(title="管院空間管理系統")
 
+# 註冊帳號系統路由
 app.include_router(accounts_router)
 
-
+# Session 登入狀態管理
 app.add_middleware(
     SessionMiddleware,
     secret_key=os.getenv("SESSION_SECRET"),
     same_site="lax",
     https_only=False
 )
+
+# 允許前端呼叫後端 API，並攜帶 Session Cookie
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://127.0.0.1:5500"
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"]
+)
+
 
 @app.get("/")
 def home():

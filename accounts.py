@@ -170,3 +170,166 @@ def get_current_user(request: Request):
         "username": request.session.get("username"),
         "role": request.session.get("role")
     }
+
+
+# -------------------------
+# 管理員身分驗證
+# -------------------------
+def require_admin(request: Request):
+
+    user_id = request.session.get("user_id")
+
+    if not user_id:
+        raise HTTPException(
+            status_code=401,
+            detail="請先登入"
+        )
+
+    # 從資料庫重新確認管理員身分
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT role, status
+                FROM users
+                WHERE id = %s
+                """,
+                (user_id,)
+            )
+
+            user = cur.fetchone()
+
+    if not user:
+        raise HTTPException(
+            status_code=401,
+            detail="找不到使用者"
+        )
+
+    role, status = user
+
+    if role != "admin" or status != "approved":
+        raise HTTPException(
+            status_code=403,
+            detail="沒有管理員權限"
+        )
+
+    return user_id
+
+
+# -------------------------
+# 查詢待審核帳號
+# -------------------------
+@router.get("/admin/pending")
+def get_pending_users(request: Request):
+
+    require_admin(request)
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT
+                    id,
+                    username,
+                    full_name,
+                    student_id,
+                    created_at
+                FROM users
+                WHERE status = 'pending'
+                ORDER BY created_at ASC
+                """
+            )
+
+            users = cur.fetchall()
+
+    return [
+        {
+            "id": user[0],
+            "username": user[1],
+            "full_name": user[2],
+            "student_id": user[3],
+            "created_at": user[4]
+        }
+        for user in users
+    ]
+
+
+# -------------------------
+# 核准帳號
+# -------------------------
+@router.patch("/admin/users/{user_id}/approve")
+def approve_user(user_id: int, request: Request):
+
+    admin_id = require_admin(request)
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE users
+                SET
+                    status = 'approved',
+                    reviewed_at = NOW(),
+                    reviewed_by = %s
+                WHERE id = %s
+                  AND status = 'pending'
+                RETURNING id, username, status
+                """,
+                (admin_id, user_id)
+            )
+
+            user = cur.fetchone()
+
+    if not user:
+        raise HTTPException(
+            status_code=404,
+            detail="找不到待審核帳號，或帳號已經審核"
+        )
+
+    return {
+        "message": "帳號核准成功",
+        "user_id": user[0],
+        "username": user[1],
+        "status": user[2]
+    }
+
+
+# -------------------------
+# 拒絕帳號
+# -------------------------
+@router.patch("/admin/users/{user_id}/reject")
+def reject_user(user_id: int, request: Request):
+
+    admin_id = require_admin(request)
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE users
+                SET
+                    status = 'rejected',
+                    reviewed_at = NOW(),
+                    reviewed_by = %s
+                WHERE id = %s
+                  AND status = 'pending'
+                RETURNING id, username, status
+                """,
+                (admin_id, user_id)
+            )
+
+            user = cur.fetchone()
+
+    if not user:
+        raise HTTPException(
+            status_code=404,
+            detail="找不到待審核帳號，或帳號已經審核"
+        )
+
+    return {
+        "message": "帳號拒絕成功",
+        "user_id": user[0],
+        "username": user[1],
+        "status": user[2]
+    }
+

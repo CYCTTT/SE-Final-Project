@@ -1,0 +1,65 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>帳號管理｜管院空間管理系統</title>
+    <link rel="stylesheet" href="css/admin-users.css">
+</head>
+<body>
+
+    <header>
+        <div class="header-content">
+            <h1>管院空間管理系統</h1>
+
+            <div class="user-info">
+                <span id="welcomeMessage">管理員您好</span>
+                <button id="logoutButton">登出</button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="page-header">
+            <div>
+                <h2>帳號審核管理</h2>
+                <p>查看並處理使用者的註冊申請。</p>
+            </div>
+
+            <button id="backButton">返回管理員首頁</button>
+        </div>
+
+        <section class="content-card">
+
+            <div class="section-header">
+                <h3>待審核帳號</h3>
+                <button id="refreshButton">重新整理</button>
+            </div>
+
+            <p id="message">正在載入資料...</p>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>帳號</th>
+                            <th>姓名</th>
+                            <th>學號</th>
+                            <th>申請時間</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="userTableBody">
+                        <!-- 由 JavaScript 動態產生資料 -->
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+    </main>
+
+    <script src="js/admin-users.js"></script>
+</body>
+</html>

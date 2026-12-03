@@ -1,0 +1,61 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理員首頁｜管院空間管理系統</title>
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+    <header>
+        <div class="header-content">
+            <h1>管院空間管理系統</h1>
+            <div class="user-info">
+                <span id="welcomeMessage">管理員您好</span>
+                <button id="logoutButton">登出</button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section class="welcome-section">
+            <h2>管理員控制台</h2>
+            <p>歡迎使用管理系統，請選擇要管理的項目。</p>
+        </section>
+
+        <section class="module-section">
+
+            <div class="module-card">
+                <h3>帳號審核</h3>
+                <p>查看新註冊的使用者，並進行核准或駁回。</p>
+                <button onclick="location.href='admin-users.html'">
+                    進入帳號管理
+                </button>
+            </div>
+
+            <div class="module-card">
+                <h3>管院空間查詢</h3>
+                <p>管理及查看管院各個空間的資訊。</p>
+                <button disabled>尚未開放</button>
+            </div>
+
+            <div class="module-card">
+                <h3>空間與物品預約借用</h3>
+                <p>查看及管理使用者的預約與借用紀錄。</p>
+                <button disabled>尚未開放</button>
+            </div>
+
+            <div class="module-card">
+                <h3>志願排課</h3>
+                <p>管理課程及志願排課相關資料。</p>
+                <button disabled>尚未開放</button>
+            </div>
+
+        </section>
+    </main>
+
+    <script src="js/admin.js"></script>
+</body>
+</html>

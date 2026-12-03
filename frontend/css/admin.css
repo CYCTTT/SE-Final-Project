@@ -1,0 +1,109 @@
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Microsoft JhengHei", sans-serif;
+    background-color: #f0f3f8;
+    color: #333;
+}
+
+header {
+    background-color: #17365d;
+    color: white;
+    padding: 18px 30px;
+}
+
+.header-content {
+    max-width: 1100px;
+    margin: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 24px;
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 6px;
+    background-color: #315b8a;
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+    background-color: #416fa2;
+}
+
+button:disabled {
+    background-color: #aaa;
+    cursor: not-allowed;
+}
+
+main {
+    max-width: 1100px;
+    margin: 40px auto;
+    padding: 0 20px;
+}
+
+.welcome-section {
+    margin-bottom: 30px;
+}
+
+.welcome-section h2 {
+    color: #17365d;
+    font-size: 28px;
+}
+
+.welcome-section p {
+    color: #666;
+}
+
+.module-section {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 22px;
+}
+
+.module-card {
+    padding: 25px;
+    background-color: white;
+    border-radius: 10px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+}
+
+.module-card h3 {
+    color: #17365d;
+    margin-top: 0;
+}
+
+.module-card p {
+    min-height: 45px;
+    color: #666;
+    line-height: 1.7;
+}
+
+@media (max-width: 650px) {
+    .header-content {
+        flex-direction: column;
+    }
+
+    .module-section {
+        grid-template-columns: 1fr;
+    }
+}

@@ -1,0 +1,81 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>建立帳號｜管院空間管理系統</title>
+    <link rel="stylesheet" href="css/register.css">
+</head>
+<body>
+
+    <div class="register-container">
+        <h1>管院空間管理系統</h1>
+        <h2>建立帳號</h2>
+        <p>請填寫以下資料以建立帳號</p>
+
+        <form id="registerForm">
+
+            <label for="username">帳號</label>
+            <input
+                type="text"
+                id="username"
+                placeholder="請輸入帳號（3～50 字元）"
+                minlength="3"
+                maxlength="50"
+                required
+            >
+
+            <label for="full_name">姓名</label>
+            <input
+                type="text"
+                id="full_name"
+                placeholder="請輸入真實姓名"
+                maxlength="100"
+                required
+            >
+
+            <label for="student_id">學號</label>
+            <input
+                type="text"
+                id="student_id"
+                placeholder="請輸入學號"
+                maxlength="20"
+                required
+            >
+
+            <label for="password">密碼</label>
+            <input
+                type="password"
+                id="password"
+                placeholder="請輸入密碼（至少 8 個字元）"
+                minlength="8"
+                maxlength="128"
+                required
+            >
+
+            <label for="confirmPassword">確認密碼</label>
+            <input
+                type="password"
+                id="confirmPassword"
+                placeholder="請再次輸入密碼"
+                required
+            >
+
+            <button type="submit" id="registerButton">
+                註冊
+            </button>
+
+        </form>
+
+        <p id="message"></p>
+
+        <div class="links">
+            <a href="index.html">返回首頁</a>
+            <a href="login.html">已有帳號？前往登入</a>
+        </div>
+    </div>
+
+    <script src="js/register.js"></script>
+</body>
+</html>
