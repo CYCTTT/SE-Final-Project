@@ -1,0 +1,53 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教師首頁｜管院空間管理系統</title>
+    <link rel="stylesheet" href="css/teacher.css">
+</head>
+<body>
+
+    <header>
+        <div class="header-content">
+            <h1>管院空間管理系統</h1>
+            <div class="user-info">
+                <span id="welcomeMessage">教師您好</span>
+                <button id="logoutButton">登出</button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section class="welcome-section">
+            <h2>教師課程管理</h2>
+            <p>歡迎使用志願排課系統，您可以在此新增、修改及管理自己的課程。</p>
+        </section>
+
+        <section class="module-section">
+
+            <div class="module-card">
+                <h3>我的課程</h3>
+                <p>查看目前已建立的課程資料。</p>
+                <button id="showCoursesButton">查看課程</button>
+            </div>
+
+            <div class="module-card">
+                <h3>新增課程</h3>
+                <p>填寫課程名稱、上課時間及其他課程資訊。</p>
+                <button id="addCourseButton">新增課程</button>
+            </div>
+
+        </section>
+
+        <section id="courseSection">
+            <h2>我的課程清單</h2>
+            <div id="courseList">載入中...</div>
+        </section>
+
+    </main>
+
+    <script src="js/teacher.js"></script>
+</body>
+</html>

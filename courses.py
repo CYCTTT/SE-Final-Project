@@ -1,0 +1,568 @@
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
+from datetime import date, time
+from typing import Optional
+
+from database import get_connection
+from accounts import require_teacher, require_admin
+
+
+router = APIRouter(prefix="/courses", tags=["志願排課"])
+
+
+# -------------------------
+# 新增課程資料格式
+# -------------------------
+class CourseCreate(BaseModel):
+    course_name: str = Field(min_length=1, max_length=200)
+
+    recurrence_type: str
+
+    # 單次課程使用
+    course_date: Optional[date] = None
+
+    # 每週固定課程使用，0=星期一，6=星期日
+    weekday: Optional[int] = Field(default=None, ge=0, le=6)
+    effective_start_date: Optional[date] = None
+    effective_end_date: Optional[date] = None
+
+    start_time: time
+    end_time: time
+
+    preferred_room: Optional[str] = Field(default=None, max_length=100)
+
+
+# -------------------------
+# 老師新增課程
+# -------------------------
+@router.post("/")
+def create_course(data: CourseCreate, request: Request):
+
+    # 確認目前登入者是已核准的老師
+    user_id = require_teacher(request)
+
+    # 確認時間是否合理
+    if data.start_time >= data.end_time:
+        raise HTTPException(
+            status_code=400,
+            detail="課程結束時間必須晚於開始時間"
+        )
+
+    # 確認課程類型與日期資料
+    if data.recurrence_type == "single":
+
+        if data.course_date is None:
+            raise HTTPException(
+                status_code=400,
+                detail="單次課程必須設定上課日期"
+            )
+
+        if (
+            data.weekday is not None
+            or data.effective_start_date is not None
+            or data.effective_end_date is not None
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="單次課程不需要設定每週日期"
+            )
+
+    elif data.recurrence_type == "weekly":
+
+        if (
+            data.weekday is None
+            or data.effective_start_date is None
+            or data.effective_end_date is None
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="每週課程必須設定星期與起訖日期"
+            )
+
+        if data.effective_start_date > data.effective_end_date:
+            raise HTTPException(
+                status_code=400,
+                detail="課程開始日期不能晚於結束日期"
+            )
+
+        if data.course_date is not None:
+            raise HTTPException(
+                status_code=400,
+                detail="每週課程不需要設定單次日期"
+            )
+
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail="課程類型只能是 single 或 weekly"
+        )
+
+    # 寫入資料庫
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO courses (
+                    course_name,
+                    teacher_id,
+                    recurrence_type,
+                    course_date,
+                    weekday,
+                    effective_start_date,
+                    effective_end_date,
+                    start_time,
+                    end_time,
+                    preferred_room,
+                    created_by
+                )
+                VALUES (
+                    %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s, %s, %s
+                )
+                RETURNING id
+                """,
+                (
+                    data.course_name,
+                    user_id,
+                    data.recurrence_type,
+                    data.course_date,
+                    data.weekday,
+                    data.effective_start_date,
+                    data.effective_end_date,
+                    data.start_time,
+                    data.end_time,
+                    data.preferred_room,
+                    user_id
+                )
+            )
+
+            course_id = cur.fetchone()[0]
+
+    return {
+        "message": "課程新增成功",
+        "course_id": course_id
+    }
+
+# -------------------------
+# 老師查詢自己的課程
+# -------------------------
+@router.get("/my")
+def get_my_courses(request: Request):
+
+    # 確認目前登入者是已核准的老師
+    user_id = require_teacher(request)
+
+    # 查詢這位老師自己的課程
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT
+                    id,
+                    course_name,
+                    recurrence_type,
+                    course_date,
+                    weekday,
+                    effective_start_date,
+                    effective_end_date,
+                    start_time,
+                    end_time,
+                    preferred_room
+                FROM courses
+                WHERE teacher_id = %s
+                ORDER BY
+                    COALESCE(course_date, effective_start_date),
+                    start_time
+                """,
+                (user_id,)
+            )
+
+            rows = cur.fetchall()
+
+    # 整理查詢結果
+    courses = []
+
+    for row in rows:
+        courses.append({
+            "id": row[0],
+            "course_name": row[1],
+            "recurrence_type": row[2],
+            "course_date": row[3],
+            "weekday": row[4],
+            "effective_start_date": row[5],
+            "effective_end_date": row[6],
+            "start_time": row[7],
+            "end_time": row[8],
+            "preferred_room": row[9]
+        })
+
+    return {
+        "total": len(courses),
+        "courses": courses
+    }
+
+
+# -------------------------
+# 老師修改自己的課程
+# -------------------------
+@router.put("/{course_id}")
+def update_course(
+    course_id: int,
+    data: CourseCreate,
+    request: Request
+):
+
+    # 確認目前登入者是已核准的老師
+    user_id = require_teacher(request)
+
+    # 確認時間是否合理
+    if data.start_time >= data.end_time:
+        raise HTTPException(
+            status_code=400,
+            detail="課程結束時間必須晚於開始時間"
+        )
+
+    # 確認課程類型與日期資料
+    if data.recurrence_type == "single":
+
+        if data.course_date is None:
+            raise HTTPException(
+                status_code=400,
+                detail="單次課程必須設定上課日期"
+            )
+
+        if (
+            data.weekday is not None
+            or data.effective_start_date is not None
+            or data.effective_end_date is not None
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="單次課程不需要設定每週日期"
+            )
+
+    elif data.recurrence_type == "weekly":
+
+        if (
+            data.weekday is None
+            or data.effective_start_date is None
+            or data.effective_end_date is None
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="每週課程必須設定星期與起訖日期"
+            )
+
+        if data.effective_start_date > data.effective_end_date:
+            raise HTTPException(
+                status_code=400,
+                detail="課程開始日期不能晚於結束日期"
+            )
+
+        if data.course_date is not None:
+            raise HTTPException(
+                status_code=400,
+                detail="每週課程不需要設定單次日期"
+            )
+
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail="課程類型只能是 single 或 weekly"
+        )
+
+    # 更新資料庫，只允許修改自己的課程
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE courses
+                SET
+                    course_name = %s,
+                    recurrence_type = %s,
+                    course_date = %s,
+                    weekday = %s,
+                    effective_start_date = %s,
+                    effective_end_date = %s,
+                    start_time = %s,
+                    end_time = %s,
+                    preferred_room = %s,
+                    updated_at = NOW()
+                WHERE id = %s
+                  AND teacher_id = %s
+                RETURNING id
+                """,
+                (
+                    data.course_name,
+                    data.recurrence_type,
+                    data.course_date,
+                    data.weekday,
+                    data.effective_start_date,
+                    data.effective_end_date,
+                    data.start_time,
+                    data.end_time,
+                    data.preferred_room,
+                    course_id,
+                    user_id
+                )
+            )
+
+            result = cur.fetchone()
+
+    if not result:
+        raise HTTPException(
+            status_code=404,
+            detail="找不到課程或沒有修改權限"
+        )
+
+    return {
+        "message": "課程修改成功",
+        "course_id": result[0]
+    }
+
+
+# -------------------------
+# 老師刪除自己的課程
+# -------------------------
+@router.delete("/{course_id}")
+def delete_course(course_id: int, request: Request):
+
+    # 確認目前登入者是已核准的老師
+    user_id = require_teacher(request)
+
+    # 只允許刪除自己的課程
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                DELETE FROM courses
+                WHERE id = %s
+                  AND teacher_id = %s
+                RETURNING id
+                """,
+                (course_id, user_id)
+            )
+
+            result = cur.fetchone()
+
+    if not result:
+        raise HTTPException(
+            status_code=404,
+            detail="找不到課程或沒有刪除權限"
+        )
+
+    return {
+        "message": "課程刪除成功",
+        "course_id": result[0]
+    }
+
+
+# -------------------------
+# 管理員查看所有課程
+# -------------------------
+@router.get("/admin/all")
+def get_all_courses(request: Request):
+
+    # 確認目前登入者是已核准的管理員
+    admin_id = require_admin(request)
+
+    # 查詢所有課程及對應老師資料
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT
+                    c.id,
+                    c.course_name,
+                    c.teacher_id,
+                    u.username,
+                    u.full_name,
+                    c.recurrence_type,
+                    c.course_date,
+                    c.weekday,
+                    c.effective_start_date,
+                    c.effective_end_date,
+                    c.start_time,
+                    c.end_time,
+                    c.preferred_room
+                FROM courses c
+                JOIN users u ON c.teacher_id = u.id
+                ORDER BY
+                    u.id,
+                    COALESCE(c.course_date, c.effective_start_date),
+                    c.start_time
+                """
+            )
+
+            rows = cur.fetchall()
+
+    courses = []
+
+    for row in rows:
+        courses.append({
+            "id": row[0],
+            "course_name": row[1],
+            "teacher_id": row[2],
+            "teacher_username": row[3],
+            "teacher_name": row[4],
+            "recurrence_type": row[5],
+            "course_date": row[6],
+            "weekday": row[7],
+            "effective_start_date": row[8],
+            "effective_end_date": row[9],
+            "start_time": row[10],
+            "end_time": row[11],
+            "preferred_room": row[12]
+        })
+
+    return {
+        "total": len(courses),
+        "courses": courses
+    }
+
+
+# -------------------------
+# 管理員檢查老師課程衝堂
+# -------------------------
+@router.get("/admin/conflicts")
+def check_course_conflicts(request: Request):
+
+    # 確認目前登入者是已核准的管理員
+    admin_id = require_admin(request)
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT
+                    u.username,
+                    u.full_name,
+
+                    c1.id,
+                    c1.course_name,
+                    c1.recurrence_type,
+                    c1.course_date,
+                    c1.weekday,
+                    c1.effective_start_date,
+                    c1.effective_end_date,
+                    c1.start_time,
+                    c1.end_time,
+                    c1.preferred_room,
+
+                    c2.id,
+                    c2.course_name,
+                    c2.recurrence_type,
+                    c2.course_date,
+                    c2.weekday,
+                    c2.effective_start_date,
+                    c2.effective_end_date,
+                    c2.start_time,
+                    c2.end_time,
+                    c2.preferred_room
+
+                FROM courses c1
+
+                JOIN courses c2
+                    ON c1.teacher_id = c2.teacher_id
+                    AND c1.id < c2.id
+
+                JOIN users u
+                    ON c1.teacher_id = u.id
+
+                WHERE
+                    -- 兩堂課的時間有重疊
+                    c1.start_time < c2.end_time
+                    AND c2.start_time < c1.end_time
+
+                    AND (
+
+                        -- 單次課程與單次課程
+                        (
+                            c1.recurrence_type = 'single'
+                            AND c2.recurrence_type = 'single'
+                            AND c1.course_date = c2.course_date
+                        )
+
+                        OR
+
+                        -- 每週課程與每週課程
+                        (
+                            c1.recurrence_type = 'weekly'
+                            AND c2.recurrence_type = 'weekly'
+                            AND c1.weekday = c2.weekday
+                            AND c1.effective_start_date <= c2.effective_end_date
+                            AND c2.effective_start_date <= c1.effective_end_date
+                        )
+
+                        OR
+
+                        -- 單次課程與每週課程
+                        (
+                            c1.recurrence_type = 'single'
+                            AND c2.recurrence_type = 'weekly'
+                            AND c1.course_date
+                                BETWEEN c2.effective_start_date
+                                AND c2.effective_end_date
+                            AND EXTRACT(ISODOW FROM c1.course_date)::int - 1
+                                = c2.weekday
+                        )
+
+                        OR
+
+                        -- 每週課程與單次課程
+                        (
+                            c1.recurrence_type = 'weekly'
+                            AND c2.recurrence_type = 'single'
+                            AND c2.course_date
+                                BETWEEN c1.effective_start_date
+                                AND c1.effective_end_date
+                            AND EXTRACT(ISODOW FROM c2.course_date)::int - 1
+                                = c1.weekday
+                        )
+                    )
+
+                ORDER BY u.username, c1.start_time
+                """
+            )
+
+            rows = cur.fetchall()
+
+    conflicts = []
+
+    for row in rows:
+        conflicts.append({
+            "teacher_username": row[0],
+            "teacher_name": row[1],
+
+            "course_1": {
+                "id": row[2],
+                "course_name": row[3],
+                "recurrence_type": row[4],
+                "course_date": row[5],
+                "weekday": row[6],
+                "effective_start_date": row[7],
+                "effective_end_date": row[8],
+                "start_time": row[9],
+                "end_time": row[10],
+                "preferred_room": row[11]
+            },
+
+            "course_2": {
+                "id": row[12],
+                "course_name": row[13],
+                "recurrence_type": row[14],
+                "course_date": row[15],
+                "weekday": row[16],
+                "effective_start_date": row[17],
+                "effective_end_date": row[18],
+                "start_time": row[19],
+                "end_time": row[20],
+                "preferred_room": row[21]
+            }
+        })
+
+    return {
+        "total": len(conflicts),
+        "conflicts": conflicts
+    }

@@ -40,15 +40,17 @@ loginForm.addEventListener("submit", async function (event) {
         message.style.color = "green";
 
         // 根據使用者身分跳轉
-        if (data.role === "admin") {
-          location.href = "admin.html";
-        } else if (data.role === "user") {
-           location.href = "user.html";
-        } else {
-           message.textContent = "無法辨識使用者身分。";
-           message.style.color = "red";
-        }
 
+        if (data.role === "admin") {
+            location.href = "admin.html";
+        } else if (data.role === "user") {
+            location.href = "user.html";
+        } else if (data.role === "teacher") {
+            location.href = "teacher.html";
+        } else {
+            message.textContent = "無法辨識使用者身分。";
+            message.style.color = "red";
+        }
         // 暫時保留在登入頁，下一階段再導向不同身分的首頁
 
     } catch (error) {

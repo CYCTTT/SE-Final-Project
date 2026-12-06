@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from database import test_database
 from accounts import router as accounts_router
+from courses import router as courses_router
 from dotenv import load_dotenv
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -13,6 +14,9 @@ app = FastAPI(title="管院空間管理系統")
 
 # 註冊帳號系統路由
 app.include_router(accounts_router)
+
+# 註冊志願排課系統路由
+app.include_router(courses_router)
 
 # Session 登入狀態管理
 app.add_middleware(

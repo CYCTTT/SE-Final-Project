@@ -215,6 +215,48 @@ def require_admin(request: Request):
 
     return user_id
 
+# -------------------------
+# 老師身分驗證
+# -------------------------
+def require_teacher(request: Request):
+
+    user_id = request.session.get("user_id")
+
+    if not user_id:
+        raise HTTPException(
+            status_code=401,
+            detail="請先登入"
+        )
+
+    # 從資料庫重新確認老師身分
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT role, status
+                FROM users
+                WHERE id = %s
+                """,
+                (user_id,)
+            )
+
+            user = cur.fetchone()
+
+    if not user:
+        raise HTTPException(
+            status_code=401,
+            detail="找不到使用者"
+        )
+
+    role, status = user
+
+    if role != "teacher" or status != "approved":
+        raise HTTPException(
+            status_code=403,
+            detail="沒有老師權限"
+        )
+
+    return user_id
 
 # -------------------------
 # 查詢待審核帳號
