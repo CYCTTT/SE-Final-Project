@@ -10,7 +10,10 @@ body {
     color: #333;
 }
 
-/* 頁面上方 */
+/* =========================
+   頁面上方
+========================= */
+
 header {
     background-color: #294c70;
     color: white;
@@ -34,6 +37,10 @@ header h1 {
     gap: 18px;
 }
 
+/* =========================
+   按鈕共用樣式
+========================= */
+
 button {
     border: none;
     border-radius: 6px;
@@ -42,13 +49,27 @@ button {
     color: white;
     cursor: pointer;
     font-size: 15px;
+    transition: background-color 0.2s;
 }
 
 button:hover {
     background-color: #376a9e;
 }
 
-/* 主要內容 */
+/* 登出按鈕 */
+
+#logoutButton {
+    background-color: #6c8298;
+}
+
+#logoutButton:hover {
+    background-color: #53697f;
+}
+
+/* =========================
+   主要內容
+========================= */
+
 main {
     max-width: 1100px;
     margin: 40px auto;
@@ -62,13 +83,18 @@ main {
 .welcome-section h2 {
     font-size: 28px;
     margin-bottom: 10px;
+    color: #294c70;
 }
 
 .welcome-section p {
     color: #666;
+    line-height: 1.6;
 }
 
-/* 功能卡片 */
+/* =========================
+   功能卡片
+========================= */
+
 .module-section {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -81,6 +107,12 @@ main {
     padding: 25px;
     border-radius: 10px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.module-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.12);
 }
 
 .module-card h3 {
@@ -93,7 +125,82 @@ main {
     line-height: 1.6;
 }
 
-/* 課程清單 */
+/* =========================
+   新增與修改課程表單
+========================= */
+
+#courseFormSection {
+    background-color: white;
+    padding: 30px;
+    margin-bottom: 35px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+#courseFormSection h2 {
+    color: #294c70;
+    margin-top: 0;
+    margin-bottom: 25px;
+}
+
+#courseForm {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#courseForm label {
+    font-weight: bold;
+    color: #444;
+    margin-top: 8px;
+}
+
+#courseForm input,
+#courseForm select {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid #ccd4dc;
+    border-radius: 6px;
+    font-size: 15px;
+    font-family: inherit;
+    background-color: #fff;
+}
+
+#courseForm input:focus,
+#courseForm select:focus {
+    outline: none;
+    border-color: #4d82b8;
+    box-shadow: 0 0 4px rgba(77, 130, 184, 0.3);
+}
+
+/* 單次與每週日期區塊 */
+
+#singleDateGroup,
+#weeklyDateGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* 表單按鈕 */
+
+#courseForm button {
+    margin-top: 12px;
+    width: fit-content;
+}
+
+#cancelCourseButton {
+    background-color: #777;
+}
+
+#cancelCourseButton:hover {
+    background-color: #555;
+}
+
+/* =========================
+   我的課程清單
+========================= */
+
 #courseSection {
     background-color: white;
     padding: 25px;
@@ -103,9 +210,110 @@ main {
 
 #courseSection h2 {
     color: #294c70;
+    margin-top: 0;
 }
 
 #courseList {
     margin-top: 20px;
     line-height: 1.8;
+}
+
+/* 每門課程卡片 */
+
+#courseList > div {
+    padding: 20px;
+    margin-bottom: 15px;
+    border: 1px solid #e1e6eb;
+    border-radius: 8px;
+    background-color: #fafbfd;
+}
+
+#courseList h3 {
+    color: #294c70;
+    margin-top: 0;
+    margin-bottom: 10px;
+}
+
+#courseList p {
+    color: #555;
+    margin: 6px 0;
+}
+
+/* 修改按鈕 */
+
+.editCourseButton {
+    background-color: #4d82b8;
+    margin-top: 10px;
+    margin-right: 8px;
+}
+
+.editCourseButton:hover {
+    background-color: #376a9e;
+}
+
+/* 刪除按鈕 */
+
+.deleteCourseButton {
+    background-color: #c75b5b;
+    margin-top: 10px;
+}
+
+.deleteCourseButton:hover {
+    background-color: #a83f3f;
+}
+
+#courseList hr {
+    border: none;
+    border-top: 1px solid #e1e6eb;
+    margin-top: 18px;
+}
+
+/* =========================
+   手機版
+========================= */
+
+@media (max-width: 600px) {
+    header {
+        padding: 18px 20px;
+    }
+
+    .header-content {
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .user-info {
+        width: 100%;
+        justify-content: center;
+    }
+
+    main {
+        margin: 25px auto;
+    }
+
+    .welcome-section h2 {
+        font-size: 24px;
+    }
+
+    #courseFormSection {
+        padding: 20px;
+    }
+
+    #courseSection {
+        padding: 20px;
+    }
+
+    #courseForm button {
+        width: 100%;
+    }
+
+    #courseList > div {
+        padding: 15px;
+    }
+}
+
+/* 隱藏元素時不佔據版面 */
+
+[hidden] {
+    display: none !important;
 }

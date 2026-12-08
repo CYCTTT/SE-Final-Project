@@ -26,7 +26,6 @@
         </section>
 
         <section class="module-section">
-
             <div class="module-card">
                 <h3>我的課程</h3>
                 <p>查看目前已建立的課程資料。</p>
@@ -38,14 +37,87 @@
                 <p>填寫課程名稱、上課時間及其他課程資訊。</p>
                 <button id="addCourseButton">新增課程</button>
             </div>
+        </section>
 
+        <!-- 新增課程表單 -->
+        <section id="courseFormSection" hidden>
+            <h2>新增課程</h2>
+
+            <form id="courseForm">
+                <input type="hidden" id="courseId">
+
+                <label for="courseName">課程名稱</label>
+                <input
+                    type="text"
+                    id="courseName"
+                    required
+                    maxlength="100"
+                >
+
+                <label for="recurrenceType">課程類型</label>
+                <select id="recurrenceType" required>
+                    <option value="single">單次課程</option>
+                    <option value="weekly">每週固定課程</option>
+                </select>
+
+                <!-- 單次課程日期 -->
+                <div id="singleDateGroup">
+                    <label for="courseDate">上課日期</label>
+                    <input type="date" id="courseDate">
+                </div>
+
+                <!-- 每週固定課程資料 -->
+                <div id="weeklyDateGroup" hidden>
+                    <label for="weekday">上課星期</label>
+                    <select id="weekday">
+                        <option value="0">星期一</option>
+                        <option value="1">星期二</option>
+                        <option value="2">星期三</option>
+                        <option value="3">星期四</option>
+                        <option value="4">星期五</option>
+                        <option value="5">星期六</option>
+                        <option value="6">星期日</option>
+                    </select>
+
+                    <label for="effectiveStartDate">課程開始日期</label>
+                    <input
+                        type="date"
+                        id="effectiveStartDate"
+                        min="0001-01-01"
+                        max="9999-12-31"
+                    >
+
+                    <label for="effectiveEndDate">課程結束日期</label>
+                    <input
+                        type="date"
+                        id="effectiveEndDate"
+                        min="0001-01-01"
+                        max="9999-12-31"
+                    >
+                </div>
+
+                <label for="startTime">開始時間</label>
+                <input type="time" id="startTime" required>
+
+                <label for="endTime">結束時間</label>
+                <input type="time" id="endTime" required>
+
+                <label for="preferredRoom">希望使用的教室</label>
+                <input
+                    type="text"
+                    id="preferredRoom"
+                    placeholder="例如：管理學院 101"
+                >
+
+                <button type="submit">送出課程</button>
+                <button type="button" id="cancelCourseButton">取消</button>
+            </form>
         </section>
 
         <section id="courseSection">
             <h2>我的課程清單</h2>
             <div id="courseList">載入中...</div>
         </section>
-
     </main>
 
     <script src="js/teacher.js"></script>
