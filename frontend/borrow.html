@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>空間與物品預約借用｜管院空間管理系統</title>
+    <link rel="stylesheet" href="css/borrow.css">
+</head>
+<body>
+
+    <header>
+        <div class="header-content">
+            <h1>管院空間管理系統</h1>
+            <div class="user-info">
+                <span id="welcomeMessage">使用者您好</span>
+                <button id="backButton" type="button">返回首頁</button>
+                <button id="logoutButton" type="button">登出</button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="page-header">
+            <div>
+                <h2>空間與物品預約借用</h2>
+                <p>查詢可借用空間與設備、即時檢查時段衝突，並追蹤個人借用審核進度。</p>
+            </div>
+        </div>
+
+        <!-- 區塊一：預約借用申請表單 -->
+        <section class="content-card">
+            <div class="section-header">
+                <h3>提出預約借用申請</h3>
+                <div class="type-tabs">
+                    <button type="button" class="tab-btn active" data-type="space">預約空間</button>
+                    <button type="button" class="tab-btn" data-type="item">借用物品</button>
+                </div>
+            </div>
+
+            <form id="borrowForm" class="borrow-form">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label id="targetLabel" for="targetSelect">選擇空間</label>
+                        <select id="targetSelect" required></select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="quantityInput">借用數量</label>
+                        <input type="number" id="quantityInput" min="1" value="1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="borrowDateInput">借用日期</label>
+                        <input type="date" id="borrowDateInput" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="startTimeInput">開始時間</label>
+                        <input type="time" id="startTimeInput" value="09:00" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="endTimeInput">結束時間</label>
+                        <input type="time" id="endTimeInput" value="11:00" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="contactPhoneInput">聯絡電話</label>
+                        <input type="text" id="contactPhoneInput" maxlength="30" placeholder="選填，例如 0912-345-678">
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="purposeInput">借用事由</label>
+                        <input type="text" id="purposeInput" minlength="2" maxlength="255" placeholder="請簡述活動名稱或借用用途" required>
+                    </div>
+                </div>
+
+                <div id="targetDetailBox" class="info-box">
+                    請選擇要借用的空間或物品以檢視詳細資訊。
+                </div>
+
+                <div class="availability-panel">
+                    <div class="availability-header">
+                        <strong>當日已預約時段與衝突檢查</strong>
+                        <button type="button" id="checkAvailabilityButton" class="secondary-btn">檢查該時段是否可借</button>
+                    </div>
+                    <p id="availabilityResult" class="availability-status">選擇項目與日期後可查看當日已佔用時段。</p>
+                    <ul id="bookedSlotsList" class="slot-list"></ul>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" id="submitBorrowButton">送出借用申請</button>
+                    <span id="formMessage" class="form-message"></span>
+                </div>
+            </form>
+        </section>
+
+        <!-- 區塊二：可借用空間與物品一覽 -->
+        <section class="content-card">
+            <div class="section-header">
+                <h3>可借用空間與物品一覽</h3>
+                <div class="filter-bar">
+                    <div class="type-tabs">
+                        <button type="button" class="catalog-tab active" data-catalog="space">空間列表</button>
+                        <button type="button" class="catalog-tab" data-catalog="item">物品列表</button>
+                    </div>
+                    <input type="text" id="catalogKeyword" placeholder="搜尋代碼、名稱或設備...">
+                    <button type="button" id="searchCatalogButton" class="secondary-btn">搜尋</button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead id="catalogTableHead"></thead>
+                    <tbody id="catalogTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 區塊三：個人借用紀錄 -->
+        <section class="content-card">
+            <div class="section-header">
+                <h3>我的借用紀錄</h3>
+                <div class="filter-bar">
+                    <select id="myStatusFilter">
+                        <option value="all">全部狀態</option>
+                        <option value="pending">審核中</option>
+                        <option value="approved">已核准</option>
+                        <option value="rejected">已駁回</option>
+                        <option value="cancelled">已取消</option>
+                        <option value="returned">已歸還</option>
+                    </select>
+                    <button type="button" id="refreshHistoryButton" class="secondary-btn">重新整理</button>
+                </div>
+            </div>
+
+            <p id="historyMessage" class="muted-text">正在載入個人借用紀錄...</p>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>編號</th>
+                            <th>類型</th>
+                            <th>項目名稱</th>
+                            <th>數量</th>
+                            <th>借用日期與時段</th>
+                            <th>借用事由</th>
+                            <th>狀態</th>
+                            <th>管理員備註</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="myRequestsBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="js/borrow.js"></script>
+</body>
+</html>
