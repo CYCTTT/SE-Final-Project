@@ -4,15 +4,18 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from database import test_database
 from accounts import router as accounts_router
+from borrow import router as borrow_router
 from dotenv import load_dotenv
 from starlette.middleware.sessions import SessionMiddleware
 
 load_dotenv()
 
-app = FastAPI(title="管院空間管理系統")
+app = FastAPI(title="管院空間管理系統",version="0.2.0")
 
 # 註冊帳號系統路由
 app.include_router(accounts_router)
+# 註冊模組二：空間與物品預約借用路由
+app.include_router(borrow_router)
 
 # Session 登入狀態管理
 app.add_middleware(

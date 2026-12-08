@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>借用審核管理｜管院空間管理系統</title>
+    <link rel="stylesheet" href="css/admin-borrow.css">
+</head>
+<body>
+
+    <header>
+        <div class="header-content">
+            <h1>管院空間管理系統</h1>
+            <div class="user-info">
+                <span id="welcomeMessage">管理員您好</span>
+                <button id="backButton" type="button">返回管理員首頁</button>
+                <button id="logoutButton" type="button">登出</button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="page-header">
+            <div>
+                <h2>空間與物品借用審核</h2>
+                <p>審核使用者的空間預約與物品借用申請、登記歸還，並管理可借用資源。</p>
+            </div>
+        </div>
+
+        <!-- 區塊一：借用申請審核 -->
+        <section class="content-card">
+            <div class="section-header">
+                <h3>借用申請清單</h3>
+                <div class="filter-bar">
+                    <select id="statusFilter">
+                        <option value="pending">僅顯示待審核</option>
+                        <option value="all">全部狀態</option>
+                        <option value="approved">已核准</option>
+                        <option value="rejected">已駁回</option>
+                        <option value="returned">已歸還</option>
+                        <option value="cancelled">已取消</option>
+                    </select>
+                    <select id="typeFilter">
+                        <option value="all">全部類型</option>
+                        <option value="space">僅空間</option>
+                        <option value="item">僅物品</option>
+                    </select>
+                    <button id="refreshRequestsButton" type="button">重新整理</button>
+                </div>
+            </div>
+
+            <p id="requestsMessage" class="muted-text">正在載入資料...</p>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>編號</th>
+                            <th>申請人</th>
+                            <th>類型</th>
+                            <th>借用項目</th>
+                            <th>數量</th>
+                            <th>借用日期與時段</th>
+                            <th>事由 / 電話</th>
+                            <th>狀態</th>
+                            <th>審核備註</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requestsTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 區塊二：可借用空間管理 -->
+        <section class="content-card">
+            <div class="section-header">
+                <h3>可借用空間管理</h3>
+                <button id="refreshResourcesButton" type="button" class="secondary-btn">重新載入資源</button>
+            </div>
+
+            <form id="createSpaceForm" class="inline-form">
+                <input type="text" id="spaceCode" placeholder="空間代碼 (例: CM-501)" required>
+                <input type="text" id="spaceName" placeholder="空間名稱" required>
+                <input type="text" id="spaceBuilding" value="管理學院一號館" placeholder="棟別">
+                <input type="text" id="spaceFloor" value="1F" placeholder="樓層">
+                <input type="number" id="spaceCapacity" min="1" value="10" placeholder="容量" required>
+                <input type="text" id="spaceType" value="研討室" placeholder="類型">
+                <input type="text" id="spaceEquipment" placeholder="設備說明">
+                <button type="submit">新增空間</button>
+            </form>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>代碼</th>
+                            <th>名稱</th>
+                            <th>位置</th>
+                            <th>容量</th>
+                            <th>設備</th>
+                            <th>狀態</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="spacesTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 區塊三：可借用物品管理 -->
+        <section class="content-card">
+            <div class="section-header">
+                <h3>可借用物品管理</h3>
+            </div>
+
+            <form id="createItemForm" class="inline-form">
+                <input type="text" id="itemCode" placeholder="物品代碼 (例: ITEM-09)" required>
+                <input type="text" id="itemName" placeholder="物品名稱" required>
+                <input type="text" id="itemCategory" value="視聽設備" placeholder="分類">
+                <input type="number" id="itemQuantity" min="1" value="1" placeholder="總數量" required>
+                <input type="text" id="itemLocation" value="管院院辦櫃台" placeholder="領取地點">
+                <input type="text" id="itemDescription" placeholder="物品說明">
+                <button type="submit">新增物品</button>
+            </form>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>代碼</th>
+                            <th>名稱</th>
+                            <th>分類</th>
+                            <th>總數量</th>
+                            <th>領取地點</th>
+                            <th>狀態</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="js/admin-borrow.js"></script>
+</body>
+</html>

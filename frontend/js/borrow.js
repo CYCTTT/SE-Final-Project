@@ -1,0 +1,508 @@
+const API_URL = "http://127.0.0.1:8000";
+
+const STATUS_LABELS = {
+    pending: "審核中",
+    approved: "已核准",
+    rejected: "已駁回",
+    cancelled: "已取消",
+    returned: "已歸還"
+};
+
+let currentUser = null;
+let currentTargetType = "space";
+let currentCatalogType = "space";
+let spacesCache = [];
+let itemsCache = [];
+
+const welcomeMessage = document.getElementById("welcomeMessage");
+const backButton = document.getElementById("backButton");
+const logoutButton = document.getElementById("logoutButton");
+
+const typeTabButtons = document.querySelectorAll(".tab-btn");
+const catalogTabButtons = document.querySelectorAll(".catalog-tab");
+const targetLabel = document.getElementById("targetLabel");
+const targetSelect = document.getElementById("targetSelect");
+const quantityInput = document.getElementById("quantityInput");
+const borrowDateInput = document.getElementById("borrowDateInput");
+const startTimeInput = document.getElementById("startTimeInput");
+const endTimeInput = document.getElementById("endTimeInput");
+const contactPhoneInput = document.getElementById("contactPhoneInput");
+const purposeInput = document.getElementById("purposeInput");
+const targetDetailBox = document.getElementById("targetDetailBox");
+const checkAvailabilityButton = document.getElementById("checkAvailabilityButton");
+const availabilityResult = document.getElementById("availabilityResult");
+const bookedSlotsList = document.getElementById("bookedSlotsList");
+const borrowForm = document.getElementById("borrowForm");
+const submitBorrowButton = document.getElementById("submitBorrowButton");
+const formMessage = document.getElementById("formMessage");
+
+const catalogKeyword = document.getElementById("catalogKeyword");
+const searchCatalogButton = document.getElementById("searchCatalogButton");
+const catalogTableHead = document.getElementById("catalogTableHead");
+const catalogTableBody = document.getElementById("catalogTableBody");
+
+const myStatusFilter = document.getElementById("myStatusFilter");
+const refreshHistoryButton = document.getElementById("refreshHistoryButton");
+const historyMessage = document.getElementById("historyMessage");
+const myRequestsBody = document.getElementById("myRequestsBody");
+
+function getTodayDateString() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+async function checkLogin() {
+    try {
+        const response = await fetch(`${API_URL}/auth/me`, {
+            credentials: "include"
+        });
+        if (!response.ok) {
+            location.href = "login.html";
+            return false;
+        }
+        currentUser = await response.json();
+        welcomeMessage.textContent = `您好，${currentUser.username}`;
+        return true;
+    } catch (error) {
+        alert("無法連接伺服器，請稍後再試。");
+        location.href = "login.html";
+        return false;
+    }
+}
+
+function createStatusBadge(status) {
+    const span = document.createElement("span");
+    span.className = `badge badge-${status}`;
+    span.textContent = STATUS_LABELS[status] || status;
+    return span;
+}
+
+async function loadSpacesAndItems(keyword = "") {
+    const query = keyword ? `?keyword=${encodeURIComponent(keyword)}` : "";
+    const [spacesRes, itemsRes] = await Promise.all([
+        fetch(`${API_URL}/borrow/spaces${query}`, { credentials: "include" }),
+        fetch(`${API_URL}/borrow/items${query}`, { credentials: "include" })
+    ]);
+
+    if (!spacesRes.ok || !itemsRes.ok) {
+        throw new Error("無法取得可借用空間與物品資料");
+    }
+
+    spacesCache = await spacesRes.json();
+    itemsCache = await itemsRes.json();
+}
+
+function renderTargetOptions() {
+    const list = currentTargetType === "space" ? spacesCache : itemsCache;
+    targetLabel.textContent = currentTargetType === "space" ? "選擇空間" : "選擇物品";
+
+    targetSelect.innerHTML = "";
+    if (list.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "目前無可借用項目";
+        targetSelect.appendChild(opt);
+        targetDetailBox.textContent = "目前沒有符合條件的項目。";
+        quantityInput.value = 1;
+        quantityInput.disabled = true;
+        return;
+    }
+
+    list.forEach(item => {
+        const opt = document.createElement("option");
+        opt.value = String(item.id);
+        opt.textContent = currentTargetType === "space"
+            ? `${item.code} - ${item.name}（容納 ${item.capacity} 人）`
+            : `${item.code} - ${item.name}（總數 ${item.total_quantity}）`;
+        targetSelect.appendChild(opt);
+    });
+
+    updateSelectedTargetInfo();
+}
+
+function updateSelectedTargetInfo() {
+    const selectedId = Number(targetSelect.value);
+    const list = currentTargetType === "space" ? spacesCache : itemsCache;
+    const selected = list.find(entry => entry.id === selectedId);
+
+    if (!selected) {
+        targetDetailBox.textContent = "請選擇要借用的項目。";
+        return;
+    }
+
+    if (currentTargetType === "space") {
+        quantityInput.value = 1;
+        quantityInput.max = 1;
+        quantityInput.disabled = true;
+        targetDetailBox.textContent =
+            `空間代碼：${selected.code}｜棟別樓層：${selected.building} ${selected.floor}｜類型：${selected.space_type}｜容納人數：${selected.capacity} 人｜設備：${selected.equipment || "無"}`;
+    } else {
+        quantityInput.disabled = false;
+        quantityInput.max = selected.total_quantity;
+        if (Number(quantityInput.value) > selected.total_quantity || Number(quantityInput.value) < 1) {
+            quantityInput.value = 1;
+        }
+        targetDetailBox.textContent =
+            `物品代碼：${selected.code}｜分類：${selected.category}｜總庫存數量：${selected.total_quantity}｜領取地點：${selected.location}｜說明：${selected.description || "無"}`;
+    }
+}
+
+async function checkSlotAvailability() {
+    const targetId = Number(targetSelect.value);
+    const borrowDate = borrowDateInput.value;
+    const startTime = startTimeInput.value;
+    const endTime = endTimeInput.value;
+
+    bookedSlotsList.innerHTML = "";
+    availabilityResult.className = "availability-status";
+
+    if (!targetId || !borrowDate) {
+        availabilityResult.textContent = "請先選擇項目與日期。";
+        return;
+    }
+
+    const params = new URLSearchParams({
+        target_type: currentTargetType,
+        target_id: String(targetId),
+        borrow_date: borrowDate
+    });
+
+    if (startTime && endTime) {
+        params.set("start_time", startTime);
+        params.set("end_time", endTime);
+    }
+
+    try {
+        const response = await fetch(`${API_URL}/borrow/availability?${params.toString()}`, {
+            credentials: "include"
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+            availabilityResult.className = "availability-status conflict";
+            availabilityResult.textContent = data.detail || "無法檢查時段";
+            return;
+        }
+
+        if (data.booked_slots.length === 0) {
+            const li = document.createElement("li");
+            li.textContent = "該日目前尚無任何預約或借用紀錄。";
+            bookedSlotsList.appendChild(li);
+        } else {
+            data.booked_slots.forEach(slot => {
+                const li = document.createElement("li");
+                const statusText = STATUS_LABELS[slot.status] || slot.status;
+                const qtyText = currentTargetType === "item" ? `，數量 ${slot.quantity}` : "";
+                li.textContent = `${slot.start_time} - ${slot.end_time}（${statusText}${qtyText}）`;
+                bookedSlotsList.appendChild(li);
+            });
+        }
+
+        if (data.is_available === true) {
+            const requestedQty = Number(quantityInput.value) || 1;
+            if (requestedQty <= data.available_quantity) {
+                availabilityResult.className = "availability-status ok";
+                availabilityResult.textContent = currentTargetType === "space"
+                    ? "該時段目前可預約！"
+                    : `該時段可借用！剩餘可用數量：${data.available_quantity}`;
+            } else {
+                availabilityResult.className = "availability-status conflict";
+                availabilityResult.textContent = `剩餘可用數量僅 ${data.available_quantity}，不足您填寫的 ${requestedQty}。`;
+            }
+        } else if (data.is_available === false) {
+            availabilityResult.className = "availability-status conflict";
+            availabilityResult.textContent = "該時段已被佔用或項目目前未開放，請改選其他時段。";
+        }
+    } catch (error) {
+        availabilityResult.className = "availability-status conflict";
+        availabilityResult.textContent = "檢查時段失敗，請稍後再試。";
+    }
+}
+
+function renderCatalogTable() {
+    catalogTableHead.innerHTML = "";
+    catalogTableBody.innerHTML = "";
+
+    const headRow = document.createElement("tr");
+    const headers = currentCatalogType === "space"
+        ? ["代碼", "名稱", "位置", "類型", "容納人數", "設備", "操作"]
+        : ["代碼", "名稱", "分類", "總數量", "領取地點", "說明", "操作"];
+
+    headers.forEach(text => {
+        const th = document.createElement("th");
+        th.textContent = text;
+        headRow.appendChild(th);
+    });
+    catalogTableHead.appendChild(headRow);
+
+    const list = currentCatalogType === "space" ? spacesCache : itemsCache;
+    if (list.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = headers.length;
+        td.textContent = "查無符合條件的資料。";
+        tr.appendChild(td);
+        catalogTableBody.appendChild(tr);
+        return;
+    }
+
+    list.forEach(entry => {
+        const tr = document.createElement("tr");
+        const cells = currentCatalogType === "space"
+            ? [
+                entry.code,
+                entry.name,
+                `${entry.building} ${entry.floor}`,
+                entry.space_type,
+                `${entry.capacity} 人`,
+                entry.equipment || "—"
+            ]
+            : [
+                entry.code,
+                entry.name,
+                entry.category,
+                String(entry.total_quantity),
+                entry.location,
+                entry.description || "—"
+            ];
+
+        cells.forEach(val => {
+            const td = document.createElement("td");
+            td.textContent = val;
+            tr.appendChild(td);
+        });
+
+        const actionTd = document.createElement("td");
+        const selectBtn = document.createElement("button");
+        selectBtn.type = "button";
+        selectBtn.textContent = "選擇預約";
+        selectBtn.addEventListener("click", () => {
+            setTargetType(currentCatalogType);
+            targetSelect.value = String(entry.id);
+            updateSelectedTargetInfo();
+            checkSlotAvailability();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        actionTd.appendChild(selectBtn);
+        tr.appendChild(actionTd);
+
+        catalogTableBody.appendChild(tr);
+    });
+}
+
+function setTargetType(type) {
+    currentTargetType = type;
+    typeTabButtons.forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.type === type);
+    });
+    renderTargetOptions();
+}
+
+async function loadMyRequests() {
+    historyMessage.textContent = "正在載入個人借用紀錄...";
+    myRequestsBody.innerHTML = "";
+
+    const status = myStatusFilter.value;
+    const query = status && status !== "all" ? `?status=${encodeURIComponent(status)}` : "";
+
+    try {
+        const response = await fetch(`${API_URL}/borrow/my-requests${query}`, {
+            credentials: "include"
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.detail || "無法取得個人借用紀錄");
+        }
+
+        if (data.length === 0) {
+            historyMessage.textContent = "目前沒有符合條件的借用紀錄。";
+            return;
+        }
+
+        historyMessage.textContent = `共找到 ${data.length} 筆借用紀錄。`;
+
+        data.forEach(req => {
+            const tr = document.createElement("tr");
+
+            const idTd = document.createElement("td");
+            idTd.textContent = `#${req.id}`;
+
+            const typeTd = document.createElement("td");
+            typeTd.textContent = req.target_type === "space" ? "空間" : "物品";
+
+            const nameTd = document.createElement("td");
+            nameTd.textContent = `${req.target_code} ${req.target_name}`;
+
+            const qtyTd = document.createElement("td");
+            qtyTd.textContent = String(req.quantity);
+
+            const timeTd = document.createElement("td");
+            timeTd.textContent = `${req.borrow_date} ${req.start_time}-${req.end_time}`;
+
+            const purposeTd = document.createElement("td");
+            purposeTd.textContent = req.purpose;
+
+            const statusTd = document.createElement("td");
+            statusTd.appendChild(createStatusBadge(req.status));
+
+            const noteTd = document.createElement("td");
+            noteTd.textContent = req.admin_note || "—";
+
+            const actionTd = document.createElement("td");
+            if (req.status === "pending" || req.status === "approved") {
+                const cancelBtn = document.createElement("button");
+                cancelBtn.type = "button";
+                cancelBtn.className = "danger-btn";
+                cancelBtn.textContent = "取消申請";
+                cancelBtn.addEventListener("click", () => cancelRequest(req.id));
+                actionTd.appendChild(cancelBtn);
+            } else {
+                actionTd.textContent = "—";
+            }
+
+            tr.append(idTd, typeTd, nameTd, qtyTd, timeTd, purposeTd, statusTd, noteTd, actionTd);
+            myRequestsBody.appendChild(tr);
+        });
+    } catch (error) {
+        historyMessage.textContent = error.message;
+    }
+}
+
+async function cancelRequest(requestId) {
+    if (!confirm(`確定要取消編號 #${requestId} 的借用申請嗎？`)) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_URL}/borrow/requests/${requestId}/cancel`, {
+            method: "PATCH",
+            credentials: "include"
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.detail || "取消失敗");
+        }
+        alert("已成功取消該筆借用申請。");
+        await Promise.all([loadMyRequests(), checkSlotAvailability()]);
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+borrowForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    formMessage.className = "form-message";
+    formMessage.textContent = "送出中...";
+    submitBorrowButton.disabled = true;
+
+    const payload = {
+        target_type: currentTargetType,
+        target_id: Number(targetSelect.value),
+        quantity: Number(quantityInput.value) || 1,
+        borrow_date: borrowDateInput.value,
+        start_time: startTimeInput.value,
+        end_time: endTimeInput.value,
+        purpose: purposeInput.value.trim(),
+        contact_phone: contactPhoneInput.value.trim()
+    };
+
+    try {
+        const response = await fetch(`${API_URL}/borrow/requests`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "預約申請失敗");
+        }
+
+        formMessage.className = "form-message success";
+        formMessage.textContent = `${data.message}（申請編號 #${data.request_id}）`;
+        purposeInput.value = "";
+        await Promise.all([loadMyRequests(), checkSlotAvailability()]);
+    } catch (error) {
+        formMessage.className = "form-message error";
+        formMessage.textContent = error.message;
+    } finally {
+        submitBorrowButton.disabled = false;
+    }
+});
+
+typeTabButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+        setTargetType(btn.dataset.type);
+        checkSlotAvailability();
+    });
+});
+
+catalogTabButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+        currentCatalogType = btn.dataset.catalog;
+        catalogTabButtons.forEach(b => b.classList.toggle("active", b === btn));
+        renderCatalogTable();
+    });
+});
+
+targetSelect.addEventListener("change", () => {
+    updateSelectedTargetInfo();
+    checkSlotAvailability();
+});
+
+borrowDateInput.addEventListener("change", checkSlotAvailability);
+checkAvailabilityButton.addEventListener("click", checkSlotAvailability);
+
+searchCatalogButton.addEventListener("click", async () => {
+    try {
+        await loadSpacesAndItems(catalogKeyword.value.trim());
+        renderCatalogTable();
+    } catch (error) {
+        alert(error.message);
+    }
+});
+
+myStatusFilter.addEventListener("change", loadMyRequests);
+refreshHistoryButton.addEventListener("click", loadMyRequests);
+
+backButton.addEventListener("click", () => {
+    location.href = currentUser && currentUser.role === "admin" ? "admin.html" : "user.html";
+});
+
+logoutButton.addEventListener("click", async () => {
+    try {
+        await fetch(`${API_URL}/auth/logout`, {
+            method: "POST",
+            credentials: "include"
+        });
+    } finally {
+        location.href = "login.html";
+    }
+});
+
+async function init() {
+    const ok = await checkLogin();
+    if (!ok) {
+        return;
+    }
+
+    const today = getTodayDateString();
+    borrowDateInput.value = today;
+    borrowDateInput.min = today;
+
+    try {
+        await loadSpacesAndItems();
+        setTargetType("space");
+        renderCatalogTable();
+        await Promise.all([checkSlotAvailability(), loadMyRequests()]);
+    } catch (error) {
+        formMessage.className = "form-message error";
+        formMessage.textContent = error.message;
+    }
+}
+
+init();
