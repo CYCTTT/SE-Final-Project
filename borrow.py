@@ -375,6 +375,56 @@ def list_spaces(
 
     return [_serialize_space(row) for row in rows]
 
+# -------------------------
+# 訪客公開查詢管院空間
+# -------------------------
+@router.get("/public/spaces")
+def list_public_spaces(
+    building: Optional[str] = Query(default=None),
+    space_type: Optional[str] = Query(default=None),
+    min_capacity: Optional[int] = Query(default=None, ge=1),
+    keyword: Optional[str] = Query(default=None),
+):
+    # 只顯示啟用中的空間，不限制是否可借用
+    conditions = ["status = 'active'"]
+    params: list = []
+
+    if building:
+        conditions.append("building = %s")
+        params.append(building.strip())
+
+    if space_type:
+        conditions.append("space_type = %s")
+        params.append(space_type.strip())
+
+    if min_capacity is not None:
+        conditions.append("capacity >= %s")
+        params.append(min_capacity)
+
+    if keyword and keyword.strip():
+        kw = f"%{keyword.strip()}%"
+        conditions.append(
+            "(code ILIKE %s OR name ILIKE %s OR equipment ILIKE %s)"
+        )
+        params.extend([kw, kw, kw])
+
+    where_sql = f"WHERE {' AND '.join(conditions)}"
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"""
+                SELECT id, code, name, building, floor, capacity,
+                       space_type, equipment, is_borrowable, status, created_at
+                FROM spaces
+                {where_sql}
+                ORDER BY code ASC
+                """,
+                tuple(params),
+            )
+            rows = cur.fetchall()
+
+    return [_serialize_space(row) for row in rows]
 
 @router.get("/items")
 def list_items(
