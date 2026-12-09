@@ -1,4 +1,4 @@
-const API_URL = "http://127.0.0.1:8000";
+// API_URL 由 js/common.js 提供
 
 const STATUS_LABELS = {
     pending: "審核中",
@@ -55,22 +55,13 @@ function getTodayDateString() {
 }
 
 async function checkLogin() {
-    try {
-        const response = await fetch(`${API_URL}/auth/me`, {
-            credentials: "include"
-        });
-        if (!response.ok) {
-            location.href = "login.html";
-            return false;
-        }
-        currentUser = await response.json();
-        welcomeMessage.textContent = `您好，${currentUser.username}`;
-        return true;
-    } catch (error) {
-        alert("無法連接伺服器，請稍後再試。");
-        location.href = "login.html";
+    const user = await requireAuth();
+    if (!user) {
         return false;
     }
+    currentUser = user;
+    welcomeMessage.textContent = `您好，${currentUser.username}`;
+    return true;
 }
 
 function createStatusBadge(status) {
@@ -470,25 +461,10 @@ myStatusFilter.addEventListener("change", loadMyRequests);
 refreshHistoryButton.addEventListener("click", loadMyRequests);
 
 backButton.addEventListener("click", () => {
-    if (currentUser && currentUser.role === "admin") {
-        location.href = "admin.html";
-    } else if (currentUser && currentUser.role === "teacher") {
-        location.href = "teacher.html";
-    } else {
-        location.href = "user.html";
-    }
+    redirectByRole(currentUser ? currentUser.role : null);
 });
 
-logoutButton.addEventListener("click", async () => {
-    try {
-        await fetch(`${API_URL}/auth/logout`, {
-            method: "POST",
-            credentials: "include"
-        });
-    } finally {
-        location.href = "login.html";
-    }
-});
+setupLogout(logoutButton);
 
 async function init() {
     const ok = await checkLogin();

@@ -1,5 +1,6 @@
 
-const API_BASE = "http://127.0.0.1:8000";
+// API_URL 由 js/common.js 提供
+const API_BASE = API_URL;
 
 let spaces = [];
 let fieldNames = [];
@@ -127,27 +128,12 @@ function getFieldLabel(name) {
 // 管理員身分檢查
 // -------------------------
 async function checkAdmin() {
-    try {
-        const user = await apiRequest("/auth/me");
-
-        if (user.role !== "admin") {
-            throw new Error("目前帳號不是管理員，無法使用此頁面。");
-        }
-
-        welcomeMessage.textContent =
-            `管理員：${user.username}`;
-
-    } catch (error) {
-        showMessage(error.message || "請先登入管理員帳號", "error");
-
-        spaceForm.classList.add("hidden");
-
-        setTimeout(() => {
-            window.location.href = "login.html";
-        }, 1800);
-
-        throw error;
+    const user = await requireAuth("admin");
+    if (!user) {
+        throw new Error("未授權或尚未登入管理員帳號");
     }
+
+    welcomeMessage.textContent = `管理員：${user.username}`;
 }
 
 
@@ -518,19 +504,7 @@ document.getElementById("backButton")
         window.location.href = "admin.html";
     });
 
-document.getElementById("logoutButton")
-    .addEventListener("click", async () => {
-        try {
-            await apiRequest("/auth/logout", {
-                method: "POST"
-            });
-
-            window.location.href = "login.html";
-
-        } catch (error) {
-            showMessage(error.message, "error");
-        }
-    });
+setupLogout(document.getElementById("logoutButton"));
 
 
 // -------------------------

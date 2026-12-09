@@ -14,7 +14,7 @@ loginForm.addEventListener("submit", async function (event) {
 
     try {
         const response = await fetch(
-            "http://127.0.0.1:8000/auth/login",
+            `${API_URL}/auth/login`,
             {
                 method: "POST",
                 credentials: "include",
@@ -40,18 +40,12 @@ loginForm.addEventListener("submit", async function (event) {
         message.style.color = "green";
 
         // 根據使用者身分跳轉
-
-        if (data.role === "admin") {
-            location.href = "admin.html";
-        } else if (data.role === "user") {
-            location.href = "user.html";
-        } else if (data.role === "teacher") {
-            location.href = "teacher.html";
+        if (["admin", "user", "teacher"].includes(data.role)) {
+            redirectByRole(data.role);
         } else {
             message.textContent = "無法辨識使用者身分。";
             message.style.color = "red";
         }
-        // 暫時保留在登入頁，下一階段再導向不同身分的首頁
 
     } catch (error) {
         message.textContent = error.message;

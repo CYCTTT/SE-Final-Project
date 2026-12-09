@@ -1,4 +1,4 @@
-const API_URL = "http://127.0.0.1:8000";
+// API_URL 由 js/common.js 提供
 
 const STATUS_LABELS = {
     pending: "待審核",
@@ -28,26 +28,12 @@ const createItemForm = document.getElementById("createItemForm");
 const itemsTableBody = document.getElementById("itemsTableBody");
 
 async function checkAdmin() {
-    try {
-        const response = await fetch(`${API_URL}/auth/me`, {
-            credentials: "include"
-        });
-        if (!response.ok) {
-            location.href = "login.html";
-            return false;
-        }
-        const data = await response.json();
-        if (data.role !== "admin") {
-            location.href = "user.html";
-            return false;
-        }
-        welcomeMessage.textContent = `管理員您好，${data.username}`;
-        return true;
-    } catch (error) {
-        alert("無法連接伺服器，請稍後再試。");
-        location.href = "login.html";
+    const data = await requireAuth("admin");
+    if (!data) {
         return false;
     }
+    welcomeMessage.textContent = `管理員您好，${data.username}`;
+    return true;
 }
 
 function createBadge(status) {
@@ -331,16 +317,7 @@ backButton.addEventListener("click", () => {
     location.href = "admin.html";
 });
 
-logoutButton.addEventListener("click", async () => {
-    try {
-        await fetch(`${API_URL}/auth/logout`, {
-            method: "POST",
-            credentials: "include"
-        });
-    } finally {
-        location.href = "login.html";
-    }
-});
+setupLogout(logoutButton);
 
 async function init() {
     const isAdmin = await checkAdmin();

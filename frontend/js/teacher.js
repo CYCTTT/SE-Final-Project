@@ -47,37 +47,13 @@ function getErrorMessage(detail, defaultMessage) {
 // =========================
 
 async function checkTeacher() {
-    try {
-        const response = await fetch(
-            "http://127.0.0.1:8000/auth/me",
-            {
-                method: "GET",
-                credentials: "include"
-            }
-        );
-
-        if (!response.ok) {
-            location.href = "login.html";
-            return;
-        }
-
-        const data = await response.json();
-
-        if (data.role !== "teacher") {
-            if (data.role === "admin") {
-                location.href = "admin.html";
-            } else {
-                location.href = "user.html";
-            }
-            return;
-        }
-
-        welcomeMessage.textContent = `教師您好，${data.username}`;
-
-    } catch (error) {
-        alert("無法連接伺服器，請稍後再試。");
-        location.href = "login.html";
+    const data = await requireAuth("teacher");
+    if (!data) {
+        return false;
     }
+
+    welcomeMessage.textContent = `教師您好，${data.username}`;
+    return true;
 }
 
 
@@ -85,19 +61,7 @@ async function checkTeacher() {
 // 登出功能
 // =========================
 
-logoutButton.addEventListener("click", async function () {
-    try {
-        await fetch(
-            "http://127.0.0.1:8000/auth/logout",
-            {
-                method: "POST",
-                credentials: "include"
-            }
-        );
-    } finally {
-        location.href = "login.html";
-    }
-});
+setupLogout(logoutButton);
 
 
 // =========================
@@ -127,7 +91,7 @@ async function loadCourses() {
 
     try {
         const response = await fetch(
-            "http://127.0.0.1:8000/courses/my",
+            `${API_URL}/courses/my`,
             {
                 method: "GET",
                 credentials: "include"
@@ -241,7 +205,7 @@ async function deleteCourse(id) {
 
     try {
         const response = await fetch(
-            `http://127.0.0.1:8000/courses/${id}`,
+            `${API_URL}/courses/${id}`,
             {
                 method: "DELETE",
                 credentials: "include"
@@ -372,8 +336,8 @@ courseForm.addEventListener("submit", async function (event) {
     const isEditing = Boolean(id);
 
     const url = isEditing
-        ? `http://127.0.0.1:8000/courses/${id}`
-        : "http://127.0.0.1:8000/courses/";
+        ? `${API_URL}/courses/${id}`
+        : `${API_URL}/courses/`;
 
     try {
         const response = await fetch(url, {
@@ -420,7 +384,7 @@ async function loadSpacesOptions() {
     }
 
     try {
-        const response = await fetch("http://127.0.0.1:8000/spaces", {
+        const response = await fetch(`${API_URL}/spaces`, {
             credentials: "include"
         });
         if (!response.ok) {

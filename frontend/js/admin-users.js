@@ -6,37 +6,17 @@ const refreshButton = document.getElementById("refreshButton");
 const userTableBody = document.getElementById("userTableBody");
 const message = document.getElementById("message");
 
-const API_URL = "http://127.0.0.1:8000";
+// API_URL 由 js/common.js 提供
 
 // 確認登入者是否為管理員
 async function checkAdmin() {
-    try {
-        const response = await fetch(`${API_URL}/auth/me`, {
-            credentials: "include"
-        });
-
-        if (!response.ok) {
-            location.href = "login.html";
-            return false;
-        }
-
-        const data = await response.json();
-
-        if (data.role !== "admin") {
-            location.href = "user.html";
-            return false;
-        }
-
-        welcomeMessage.textContent =
-            `管理員您好，${data.username}`;
-
-        return true;
-
-    } catch (error) {
-        alert("無法連接伺服器，請稍後再試。");
-        location.href = "login.html";
+    const data = await requireAuth("admin");
+    if (!data) {
         return false;
     }
+
+    welcomeMessage.textContent = `管理員您好，${data.username}`;
+    return true;
 }
 
 // 取得待審核帳號
@@ -166,16 +146,7 @@ backButton.addEventListener("click", () => {
 });
 
 // 登出
-logoutButton.addEventListener("click", async function () {
-    try {
-        await fetch(`${API_URL}/auth/logout`, {
-            method: "POST",
-            credentials: "include"
-        });
-    } finally {
-        location.href = "login.html";
-    }
-});
+setupLogout(logoutButton);
 
 // 頁面啟動
 async function init() {
