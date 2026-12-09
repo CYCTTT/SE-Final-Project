@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>360° 全景瀏覽測試</title>
+
+    <!-- Pannellum 樣式 -->
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/pannellum@2.5.7/build/pannellum.css">
+
+    <!-- Pannellum 程式 -->
+    <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.7/build/pannellum.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 30px;
+            background: #f5f6fa;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        h1 {
+            color: #183b70;
+        }
+
+        #panorama {
+            width: 100%;
+            height: 550px;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .description {
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .back-button {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 10px 20px;
+            background: #183b70;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 15px;
+            }
+
+            #panorama {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <h1>管院空間 360° 全景瀏覽</h1>
+
+        <p class="description">
+            目前使用 Pannellum 官方展示照片進行測試，
+            並非管院實際教室照片。
+        </p>
+
+        <div id="panorama"></div>
+
+        <a href="spaces.html" class="back-button">
+            返回教室查詢
+        </a>
+
+    </div>
+
+    <script>
+        pannellum.viewer('panorama', {
+            type: 'equirectangular',
+            panorama: 'https://pannellum.org/images/alma.jpg',
+            autoLoad: true,
+            showZoomCtrl: true,
+            showFullscreenCtrl: true
+        });
+    </script>
+</body>
+</html>
