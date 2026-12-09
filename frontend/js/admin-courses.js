@@ -50,7 +50,7 @@ async function checkAdmin() {
         const data = await response.json();
 
         if (data.role !== "admin") {
-            location.href = "user.html";
+            location.href = data.role === "teacher" ? "teacher.html" : "user.html";
             return false;
         }
 
@@ -126,6 +126,42 @@ async function loadTeachers() {
     } catch (error) {
         console.error(error);
         alert("載入教師名單失敗。");
+    }
+}
+
+
+// =========================
+// 載入教室清單（供希望教室自動完成）
+// =========================
+async function loadSpacesOptions() {
+    const datalist = document.getElementById("spacesDatalist");
+    if (!datalist) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_URL}/spaces`, {
+            credentials: "include"
+        });
+        if (!response.ok) {
+            return;
+        }
+
+        const spaces = await response.json();
+        datalist.innerHTML = "";
+
+        spaces.forEach(space => {
+            const option = document.createElement("option");
+            option.value = space.code || space.name || "";
+            const labelParts = [space.code, space.name].filter(Boolean);
+            if (space.capacity) {
+                labelParts.push(`容納 ${space.capacity} 人`);
+            }
+            option.label = labelParts.join("｜");
+            datalist.appendChild(option);
+        });
+    } catch (error) {
+        console.error("載入教室清單失敗：", error);
     }
 }
 
@@ -482,6 +518,250 @@ document.getElementById("showCoursesButton")
 
 
 // =========================
+// 課程衝堂檢查
+// =========================
+function formatConflictCourseDetail(course) {
+    const timeRange = `${String(course.start_time).slice(0, 5)} ~ ${String(course.end_time).slice(0, 5)}`;
+    const room = course.preferred_room ? `教室：${course.preferred_room}` : "教室：未指定";
+    return `${course.course_name}\n${formatCourseDate(course)}\n${timeRange}｜${room}`;
+}
+
+async function loadCourseConflicts() {
+    const conflictList = document.getElementById("conflictList");
+    conflictList.innerHTML = "檢查中...";
+
+    try {
+        const response = await fetch(`${API_URL}/courses/admin/conflicts`, {
+            credentials: "include"
+        });
+
+        if (!response.ok) {
+            throw new Error("無法取得課程衝堂資料");
+        }
+
+        const data = await response.json();
+        conflictList.innerHTML = "";
+
+        if (data.total === 0) {
+            const emptyBox = document.createElement("div");
+            emptyBox.className = "conflict-empty";
+            emptyBox.textContent = "目前沒有任何教師課程衝堂。";
+            conflictList.appendChild(emptyBox);
+            return;
+        }
+
+        const summary = document.createElement("div");
+        summary.className = "conflict-summary";
+        summary.textContent = `共發現 ${data.total} 組同一位教師的課程時段重疊，請協調調整：`;
+        conflictList.appendChild(summary);
+
+        const table = document.createElement("table");
+        table.className = "course-table";
+
+        const thead = document.createElement("thead");
+        const headerRow = document.createElement("tr");
+        ["授課老師", "衝堂課程 A", "衝堂課程 B"].forEach(title => {
+            const th = document.createElement("th");
+            th.textContent = title;
+            headerRow.appendChild(th);
+        });
+        thead.appendChild(headerRow);
+        table.appendChild(thead);
+
+        const tbody = document.createElement("tbody");
+        data.conflicts.forEach(item => {
+            const row = document.createElement("tr");
+
+            const teacherCell = document.createElement("td");
+            teacherCell.textContent = item.teacher_name
+                ? `${item.teacher_name}（${item.teacher_username}）`
+                : item.teacher_username;
+
+            const c1Cell = document.createElement("td");
+            c1Cell.style.whiteSpace = "pre-line";
+            c1Cell.textContent = formatConflictCourseDetail(item.course_1);
+
+            const c2Cell = document.createElement("td");
+            c2Cell.style.whiteSpace = "pre-line";
+            c2Cell.textContent = formatConflictCourseDetail(item.course_2);
+
+            row.appendChild(teacherCell);
+            row.appendChild(c1Cell);
+            row.appendChild(c2Cell);
+            tbody.appendChild(row);
+        });
+
+        table.appendChild(tbody);
+        conflictList.appendChild(table);
+    } catch (error) {
+        console.error(error);
+        conflictList.textContent = "載入課程衝堂失敗，請稍後再試。";
+    }
+}
+
+document.getElementById("showConflictsButton")
+    .addEventListener("click", async function () {
+        showSection(conflictSection);
+        await loadCourseConflicts();
+    });
+
+
+// =========================
+// 每週課程行事曆
+// =========================
+function getMondayOfWeek(dateStr) {
+    const base = dateStr ? new Date(`${dateStr}T00:00:00`) : new Date();
+    const day = base.getDay(); // 0=Sun .. 6=Sat
+    const diff = day === 0 ? -6 : 1 - day;
+    base.setDate(base.getDate() + diff);
+    return base;
+}
+
+function toIsoDate(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const d = String(dateObj.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+}
+
+function renderCalendarGrid(courses, anchorDateStr) {
+    const calendarContainer = document.getElementById("calendarContainer");
+    calendarContainer.innerHTML = "";
+
+    const monday = getMondayOfWeek(anchorDateStr);
+    const weekDates = [];
+    for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        weekDates.push(toIsoDate(d));
+    }
+
+    const weekStart = weekDates[0];
+    const weekEnd = weekDates[6];
+
+    const controls = document.createElement("div");
+    controls.className = "calendar-controls";
+
+    const label = document.createElement("label");
+    label.htmlFor = "calendarWeekDate";
+    label.textContent = "選擇週次基準日期：";
+
+    const dateInput = document.createElement("input");
+    dateInput.type = "date";
+    dateInput.id = "calendarWeekDate";
+    dateInput.value = anchorDateStr || toIsoDate(new Date());
+    dateInput.addEventListener("change", () => {
+        renderCalendarGrid(courses, dateInput.value);
+    });
+
+    const rangeSpan = document.createElement("span");
+    rangeSpan.className = "calendar-range-label";
+    rangeSpan.textContent = `顯示區間：${weekStart} ～ ${weekEnd}`;
+
+    controls.appendChild(label);
+    controls.appendChild(dateInput);
+    controls.appendChild(rangeSpan);
+    calendarContainer.appendChild(controls);
+
+    const grid = document.createElement("div");
+    grid.className = "calendar-grid";
+
+    const weekdayLabels = ["星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"];
+
+    for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
+        const colDate = weekDates[dayIdx];
+        const col = document.createElement("div");
+        col.className = "calendar-column";
+
+        const header = document.createElement("div");
+        header.className = "calendar-column-header";
+        header.innerHTML = `${weekdayLabels[dayIdx]}<span>${colDate}</span>`;
+        col.appendChild(header);
+
+        const dayCourses = courses
+            .filter(c => {
+                if (c.recurrence_type === "single") {
+                    return c.course_date === colDate;
+                }
+                return (
+                    c.weekday === dayIdx &&
+                    c.effective_start_date <= colDate &&
+                    colDate <= c.effective_end_date
+                );
+            })
+            .sort((a, b) => String(a.start_time).localeCompare(String(b.start_time)));
+
+        if (dayCourses.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "calendar-empty";
+            empty.textContent = "無課程";
+            col.appendChild(empty);
+        } else {
+            dayCourses.forEach(course => {
+                const card = document.createElement("div");
+                card.className = `calendar-card ${course.recurrence_type === "single" ? "is-single" : ""}`;
+                card.title = "點擊編輯此課程";
+                card.addEventListener("click", () => editCourse(course));
+
+                const timeDiv = document.createElement("div");
+                timeDiv.className = "calendar-card-time";
+                timeDiv.textContent = `${String(course.start_time).slice(0, 5)} - ${String(course.end_time).slice(0, 5)}`;
+
+                const titleDiv = document.createElement("div");
+                titleDiv.className = "calendar-card-title";
+                titleDiv.textContent = course.course_name;
+
+                const metaDiv = document.createElement("div");
+                metaDiv.className = "calendar-card-meta";
+                const teacherLabel = course.teacher_name || course.teacher_username;
+                const roomLabel = course.preferred_room || "未指定教室";
+                metaDiv.textContent = `${teacherLabel}｜${roomLabel}`;
+
+                const badge = document.createElement("span");
+                badge.className = "calendar-badge";
+                badge.textContent = course.recurrence_type === "single" ? "單次" : "每週";
+
+                card.appendChild(timeDiv);
+                card.appendChild(titleDiv);
+                card.appendChild(metaDiv);
+                card.appendChild(badge);
+                col.appendChild(card);
+            });
+        }
+
+        grid.appendChild(col);
+    }
+
+    calendarContainer.appendChild(grid);
+}
+
+async function loadWeeklyCalendar() {
+    const calendarContainer = document.getElementById("calendarContainer");
+    calendarContainer.textContent = "載入行事曆中...";
+
+    try {
+        const response = await fetch(`${API_URL}/courses/admin/all`, {
+            credentials: "include"
+        });
+        if (!response.ok) {
+            throw new Error("無法取得課程資料");
+        }
+        const data = await response.json();
+        renderCalendarGrid(data.courses || [], toIsoDate(new Date()));
+    } catch (error) {
+        console.error(error);
+        calendarContainer.textContent = "載入週行事曆失敗，請稍後再試。";
+    }
+}
+
+document.getElementById("showCalendarButton")
+    .addEventListener("click", async function () {
+        showSection(calendarSection);
+        await loadWeeklyCalendar();
+    });
+
+
+// =========================
 // 頁面初始化
 // =========================
 async function initializePage() {
@@ -493,7 +773,7 @@ async function initializePage() {
 
     updateDateFields();
 
-    await loadTeachers();
+    await Promise.all([loadTeachers(), loadSpacesOptions()]);
     await loadAllCourses();
 }
 

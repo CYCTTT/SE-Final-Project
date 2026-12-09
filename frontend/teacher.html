@@ -21,8 +21,8 @@
 
     <main>
         <section class="welcome-section">
-            <h2>教師課程管理</h2>
-            <p>歡迎使用志願排課系統，您可以在此新增、修改及管理自己的課程。</p>
+            <h2>教師功能首頁</h2>
+            <p>歡迎使用管院空間管理系統，您可以在此管理課程、查詢管院空間或預約借用教室與物品。</p>
         </section>
 
         <section class="module-section">
@@ -36,6 +36,18 @@
                 <h3>新增課程</h3>
                 <p>填寫課程名稱、上課時間及其他課程資訊。</p>
                 <button id="addCourseButton">新增課程</button>
+            </div>
+
+            <div class="module-card">
+                <h3>管院空間查詢</h3>
+                <p>瀏覽各樓層平面圖、教室設備與空間資訊。</p>
+                <button type="button" onclick="location.href='spaces.html'">前往查詢</button>
+            </div>
+
+            <div class="module-card">
+                <h3>空間與物品預約借用</h3>
+                <p>查詢可借用時段並線上申請教室或設備借用。</p>
+                <button type="button" onclick="location.href='borrow.html'">前往借用</button>
             </div>
         </section>
 
@@ -106,8 +118,10 @@
                 <input
                     type="text"
                     id="preferredRoom"
-                    placeholder="例如：管理學院 101"
+                    list="spacesDatalist"
+                    placeholder="可從清單選擇或自行輸入（例如：管457）"
                 >
+                <datalist id="spacesDatalist"></datalist>
 
                 <button type="submit">送出課程</button>
                 <button type="button" id="cancelCourseButton">取消</button>

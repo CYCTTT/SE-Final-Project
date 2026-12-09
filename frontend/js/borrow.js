@@ -470,7 +470,13 @@ myStatusFilter.addEventListener("change", loadMyRequests);
 refreshHistoryButton.addEventListener("click", loadMyRequests);
 
 backButton.addEventListener("click", () => {
-    location.href = currentUser && currentUser.role === "admin" ? "admin.html" : "user.html";
+    if (currentUser && currentUser.role === "admin") {
+        location.href = "admin.html";
+    } else if (currentUser && currentUser.role === "teacher") {
+        location.href = "teacher.html";
+    } else {
+        location.href = "user.html";
+    }
 });
 
 logoutButton.addEventListener("click", async () => {

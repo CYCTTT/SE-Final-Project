@@ -410,7 +410,46 @@ courseForm.addEventListener("submit", async function (event) {
 
 
 // =========================
+// 載入教室清單（供希望教室自動完成）
+// =========================
+
+async function loadSpacesOptions() {
+    const datalist = document.getElementById("spacesDatalist");
+    if (!datalist) {
+        return;
+    }
+
+    try {
+        const response = await fetch("http://127.0.0.1:8000/spaces", {
+            credentials: "include"
+        });
+        if (!response.ok) {
+            return;
+        }
+
+        const spaces = await response.json();
+        datalist.innerHTML = "";
+
+        spaces.forEach(space => {
+            const option = document.createElement("option");
+            option.value = space.code || space.name || "";
+            const labelParts = [space.code, space.name].filter(Boolean);
+            if (space.capacity) {
+                labelParts.push(`容納 ${space.capacity} 人`);
+            }
+            option.label = labelParts.join("｜");
+            datalist.appendChild(option);
+        });
+    } catch (error) {
+        console.error("載入教室清單失敗：", error);
+    }
+}
+
+
+// =========================
 // 頁面載入時執行
 // =========================
 
-checkTeacher();
+checkTeacher().then(() => {
+    loadSpacesOptions();
+});

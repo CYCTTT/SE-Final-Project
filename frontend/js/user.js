@@ -20,9 +20,15 @@ async function checkUser() {
 
         const data = await response.json();
 
-        // 管理員不進入一般使用者首頁
+        // 非一般使用者依角色導向對應首頁
         if (data.role !== "user") {
-            location.href = "admin.html";
+            if (data.role === "admin") {
+                location.href = "admin.html";
+            } else if (data.role === "teacher") {
+                location.href = "teacher.html";
+            } else {
+                location.href = "login.html";
+            }
             return;
         }
 

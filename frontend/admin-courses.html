@@ -91,7 +91,8 @@
                 <input type="time" id="endTime" required>
 
                 <label for="preferredRoom">希望教室</label>
-                <input type="text" id="preferredRoom" maxlength="100">
+                <input type="text" id="preferredRoom" list="spacesDatalist" maxlength="100" placeholder="可從清單選擇或自行輸入教室">
+                <datalist id="spacesDatalist"></datalist>
 
                 <div class="form-buttons">
                     <button type="submit">儲存課程</button>

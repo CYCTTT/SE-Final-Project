@@ -22,7 +22,13 @@ async function checkAdmin() {
 
         // 不是管理員就不能進入此頁面
         if (data.role !== "admin") {
-            location.href = "user.html";
+            if (data.role === "teacher") {
+                location.href = "teacher.html";
+            } else if (data.role === "user") {
+                location.href = "user.html";
+            } else {
+                location.href = "login.html";
+            }
             return;
         }
 
