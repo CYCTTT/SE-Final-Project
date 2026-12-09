@@ -1,0 +1,211 @@
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Microsoft JhengHei", sans-serif;
+    background-color: #f4f6f9;
+    color: #333;
+}
+
+/* 頁面上方標題列 */
+header {
+    background-color: #263b5e;
+    color: white;
+    padding: 18px 30px;
+}
+
+.header-content {
+    max-width: 1200px;
+    margin: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.header-content h1 {
+    margin: 0;
+    font-size: 24px;
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+button {
+    border: none;
+    border-radius: 6px;
+    padding: 10px 18px;
+    cursor: pointer;
+    font-size: 15px;
+    background-color: #4169a1;
+    color: white;
+}
+
+button:hover {
+    background-color: #315582;
+}
+
+#logoutButton {
+    background-color: #d9534f;
+}
+
+#logoutButton:hover {
+    background-color: #c9302c;
+}
+
+/* 主要內容 */
+main {
+    max-width: 1200px;
+    margin: 30px auto;
+    padding: 0 20px;
+}
+
+.page-heading {
+    margin-bottom: 25px;
+}
+
+.page-heading h2 {
+    margin-bottom: 8px;
+    color: #263b5e;
+}
+
+.page-heading p {
+    color: #666;
+}
+
+.page-heading button {
+    margin-bottom: 15px;
+}
+
+/* 功能按鈕列 */
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+.toolbar button {
+    background-color: #4169a1;
+}
+
+.toolbar button:hover {
+    background-color: #315582;
+}
+
+#addCourseButton {
+    background-color: #299764;
+}
+
+#addCourseButton:hover {
+    background-color: #20794f;
+}
+
+/* 各個功能區塊 */
+main > section:not(.page-heading):not(.toolbar) {
+    background-color: white;
+    padding: 25px;
+    margin-bottom: 25px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+h3 {
+    margin-top: 0;
+    color: #263b5e;
+}
+
+/* 課程表單 */
+#courseForm {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 600px;
+}
+
+#courseForm label {
+    font-weight: bold;
+    margin-top: 8px;
+}
+
+#courseForm input,
+#courseForm select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    font-size: 15px;
+}
+
+.form-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.form-buttons button[type="submit"] {
+    background-color: #299764;
+}
+
+#cancelCourseButton {
+    background-color: #777;
+}
+
+/* 隱藏區域 */
+[hidden] {
+    display: none !important;
+}
+
+/* 手機版 */
+@media (max-width: 600px) {
+    .header-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+    .toolbar {
+        flex-direction: column;
+    }
+
+    .toolbar button {
+        width: 100%;
+    }
+
+    main {
+        margin-top: 20px;
+    }
+}
+
+/* 所有課程表格 */
+.course-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    background-color: white;
+}
+
+.course-table th,
+.course-table td {
+    padding: 12px;
+    border: 1px solid #ddd;
+    text-align: center;
+}
+
+.course-table th {
+    background-color: #263b5e;
+    color: white;
+}
+
+.course-table tr:nth-child(even) {
+    background-color: #f4f6f9;
+}
+
+.course-table tr:hover {
+    background-color: #e8eef7;
+}

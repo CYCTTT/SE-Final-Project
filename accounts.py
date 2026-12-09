@@ -297,6 +297,43 @@ def get_pending_users(request: Request):
 
 
 # -------------------------
+# 管理員查詢已核准教師名單
+# -------------------------
+@router.get("/admin/teachers")
+def get_approved_teachers(request: Request):
+
+    # 確認目前登入者是管理員
+    require_admin(request)
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT
+                    id,
+                    username,
+                    full_name,
+                    student_id
+                FROM users
+                WHERE role = 'teacher'
+                  AND status = 'approved'
+                ORDER BY full_name ASC
+                """
+            )
+
+            teachers = cur.fetchall()
+
+    return [
+        {
+            "id": teacher[0],
+            "username": teacher[1],
+            "full_name": teacher[2],
+            "student_id": teacher[3]
+        }
+        for teacher in teachers
+    ]
+
+# -------------------------
 # 核准帳號
 # -------------------------
 @router.patch("/admin/users/{user_id}/approve")

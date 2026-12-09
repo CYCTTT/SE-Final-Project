@@ -1,0 +1,119 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>課程管理｜管院空間管理系統</title>
+    <link rel="stylesheet" href="css/admin-courses.css">
+</head>
+<body>
+
+    <header>
+        <div class="header-content">
+            <h1>管院空間管理系統</h1>
+            <div class="user-info">
+                <span id="welcomeMessage">管理員您好</span>
+                <button id="logoutButton">登出</button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section class="page-heading">
+            <button onclick="location.href='admin.html'">返回管理員首頁</button>
+            <h2>志願排課管理</h2>
+            <p>查看、安排及管理所有老師的課程。</p>
+        </section>
+
+        <section class="toolbar">
+            <button id="showCoursesButton">所有課程</button>
+            <button id="showConflictsButton">課程衝堂檢查</button>
+            <button id="showCalendarButton">週行事曆</button>
+            <button id="addCourseButton">新增課程</button>
+        </section>
+
+        <!-- 課程列表 -->
+        <section id="courseSection">
+            <h3>所有老師的課程</h3>
+            <div id="courseList"></div>
+        </section>
+
+        <!-- 新增及修改課程 -->
+        <section id="courseFormSection" hidden>
+            <h3 id="formTitle">新增課程</h3>
+
+            <form id="courseForm">
+                <input type="hidden" id="courseId">
+
+                <label for="teacherId">授課老師</label>
+                <select id="teacherId" required>
+                    <option value="">請選擇老師</option>
+                </select>
+
+                <label for="courseName">課程名稱</label>
+                <input type="text" id="courseName" required maxlength="200">
+
+                <label for="recurrenceType">課程類型</label>
+                <select id="recurrenceType" required>
+                    <option value="single">單次課程</option>
+                    <option value="weekly">每週固定課程</option>
+                </select>
+
+                <div id="singleDateGroup">
+                    <label for="courseDate">上課日期</label>
+                    <input type="date" id="courseDate">
+                </div>
+
+                <div id="weeklyDateGroup" hidden>
+                    <label for="weekday">每週星期</label>
+                    <select id="weekday">
+                        <option value="0">星期一</option>
+                        <option value="1">星期二</option>
+                        <option value="2">星期三</option>
+                        <option value="3">星期四</option>
+                        <option value="4">星期五</option>
+                        <option value="5">星期六</option>
+                        <option value="6">星期日</option>
+                    </select>
+
+                    <label for="effectiveStartDate">開始日期</label>
+                    <input type="date" id="effectiveStartDate">
+
+                    <label for="effectiveEndDate">結束日期</label>
+                    <input type="date" id="effectiveEndDate">
+                </div>
+
+                <label for="startTime">開始時間</label>
+                <input type="time" id="startTime" required>
+
+                <label for="endTime">結束時間</label>
+                <input type="time" id="endTime" required>
+
+                <label for="preferredRoom">希望教室</label>
+                <input type="text" id="preferredRoom" maxlength="100">
+
+                <div class="form-buttons">
+                    <button type="submit">儲存課程</button>
+                    <button type="button" id="cancelCourseButton">取消</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- 課程衝堂 -->
+        <section id="conflictSection" hidden>
+            <h3>課程衝堂檢查</h3>
+            <div id="conflictList"></div>
+        </section>
+
+        <!-- 週行事曆 -->
+        <section id="calendarSection" hidden>
+            <h3>每週課程行事曆</h3>
+            <div id="calendarContainer"></div>
+        </section>
+
+    </main>
+
+    <script src="js/admin-courses.js"></script>
+</body>
+</html>
