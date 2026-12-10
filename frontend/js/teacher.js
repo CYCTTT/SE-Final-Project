@@ -86,6 +86,19 @@ function resetCourseForm() {
 // 查詢教師自己的課程
 // =========================
 
+function formatCourseDate(course) {
+    if (course.recurrence_type === "single") {
+        return `單次課程：${course.course_date}`;
+    }
+
+    const weekdays = [
+        "星期一", "星期二", "星期三",
+        "星期四", "星期五", "星期六", "星期日"
+    ];
+
+    return `每週${weekdays[course.weekday]}（${course.effective_start_date} ～ ${course.effective_end_date}）`;
+}
+
 async function loadCourses() {
     courseList.textContent = "課程載入中...";
 
@@ -116,6 +129,7 @@ async function loadCourses() {
 
             item.innerHTML = `
                 <h3></h3>
+                <p class="course-date"></p>
                 <p class="course-time"></p>
                 <p class="course-room"></p>
                 <button class="editCourseButton">修改</button>
@@ -124,6 +138,9 @@ async function loadCourses() {
             `;
 
             item.querySelector("h3").textContent = course.course_name;
+
+            item.querySelector(".course-date").textContent =
+                `上課日期：${formatCourseDate(course)}`;
 
             item.querySelector(".course-time").textContent =
                 `上課時間：${course.start_time.slice(0, 5)}～${course.end_time.slice(0, 5)}`;
@@ -287,6 +304,20 @@ courseForm.addEventListener("submit", async function (event) {
 
     const startDate = document.getElementById("effectiveStartDate");
     const endDate = document.getElementById("effectiveEndDate");
+    const singleDate = document.getElementById("courseDate");
+    const startTimeVal = document.getElementById("startTime").value;
+    const endTimeVal = document.getElementById("endTime").value;
+
+    if (startTimeVal >= endTimeVal) {
+        alert("課程結束時間必須晚於開始時間。");
+        return;
+    }
+
+    // 檢查單次課程日期
+    if (type === "single" && !singleDate.value) {
+        alert("請填寫單次課程的上課日期。");
+        return;
+    }
 
     // 檢查每週固定課程日期
     if (type === "weekly") {

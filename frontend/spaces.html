@@ -621,6 +621,12 @@
 
     <div id="modalDetails"></div>
 
+    <div id="modalBorrowAction" style="margin: 14px 0 6px;">
+      <button type="button" id="borrowThisSpaceBtn" style="padding: 10px 18px; border: none; border-radius: 8px; background: #183b56; color: #fff; font-weight: bold; cursor: pointer;">
+        預約借用此空間
+      </button>
+    </div>
+
     <!-- 空間照片與視角展示 -->
 
     <div class="photo-section">
@@ -647,13 +653,14 @@
 
 <footer>管理學院空間查詢系統</footer>
 
+<script src="js/common.js"></script>
 <script>
 
   // =========================
-  // 37 間空間基本資料
+  // 空間基本資料（由後端資料庫載入，離線時使用備援清單）
   // =========================
 
-  const spaces = [
+  const FALLBACK_SPACES = [
 
     // 4F
     { code: "管457", name: "一般教室", capacity: 60, floor: "4F", type: "一般教室" },
@@ -703,6 +710,30 @@
     { code: "管B11", name: "一般教室", capacity: 100, floor: "B1", type: "一般教室" }
 
   ];
+
+  let spaces = [...FALLBACK_SPACES];
+
+  async function loadSpacesFromApi() {
+    try {
+      const response = await fetch(`${API_URL}/spaces`);
+      if (!response.ok) {
+        throw new Error("無法取得後端空間資料");
+      }
+      const rows = await response.json();
+      if (Array.isArray(rows) && rows.length > 0) {
+        spaces = rows
+          .filter(row => row.status !== "inactive")
+          .map(row => ({
+            ...row,
+            type: row.space_type || row.type || "其他空間",
+            capacity: row.capacity ?? null
+          }));
+        renderSpaces();
+      }
+    } catch (error) {
+      console.warn("改用前端備援空間資料：", error);
+    }
+  }
 
 
   // =========================
@@ -1112,7 +1143,7 @@
     const rows = [
       ["空間編號", space.code],
       ["空間名稱", space.name],
-      ["建築物", "管理學院"],
+      ["建築物", space.building || "管理學院"],
       ["所在樓層", space.floor],
       ["空間類型", space.type],
       [
@@ -1120,8 +1151,22 @@
         space.capacity === null
           ? "未標示"
           : space.capacity + " 人"
-      ]
+      ],
+      ["設備說明", space.equipment || "未標示"]
     ];
+
+    const borrowBtn = document.getElementById("borrowThisSpaceBtn");
+    if (borrowBtn) {
+      const canBorrow = space.is_borrowable !== false && (!space.status || space.status === "active");
+      borrowBtn.disabled = !canBorrow;
+      borrowBtn.textContent = canBorrow ? "預約借用此空間" : "此空間目前未開放借用";
+      borrowBtn.style.opacity = canBorrow ? "1" : "0.55";
+      borrowBtn.style.cursor = canBorrow ? "pointer" : "not-allowed";
+      borrowBtn.onclick = () => {
+        if (!canBorrow) return;
+        location.href = `borrow.html?space_code=${encodeURIComponent(space.code)}`;
+      };
+    }
 
     rows.forEach(([label, value]) => {
 
@@ -1406,6 +1451,7 @@
   // =========================
 
   renderSpaces();
+  loadSpacesFromApi();
 
 </script>
 

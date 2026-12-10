@@ -253,35 +253,55 @@ h3 {
     font-size: 14px;
 }
 
-.calendar-grid {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(140px, 1fr));
-    gap: 12px;
+.calendar-hint {
+    color: #5a6a7e;
+    font-size: 13px;
+    margin: 0 0 12px 0;
+}
+
+.calendar-status {
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: bold;
+    background-color: #e6f4ea;
+    color: #1e7e34;
+}
+
+.calendar-status.is-error {
+    background-color: #fdecea;
+    color: #b71c1c;
+}
+
+.calendar-timetable-wrapper {
     overflow-x: auto;
 }
 
-.calendar-column {
-    background-color: #f8fafc;
-    border: 1px solid #dce3ec;
-    border-radius: 8px;
-    padding: 10px;
-    min-height: 220px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+.calendar-timetable {
+    width: 100%;
+    min-width: 960px;
+    border-collapse: collapse;
+    table-layout: fixed;
+    background-color: white;
 }
 
-.calendar-column-header {
-    text-align: center;
-    font-weight: bold;
-    color: white;
+.calendar-timetable th,
+.calendar-timetable td {
+    border: 1px solid #dce3ec;
+    vertical-align: top;
+    padding: 6px;
+}
+
+.calendar-timetable thead th {
     background-color: #263b5e;
-    padding: 8px 6px;
-    border-radius: 6px;
+    color: white;
+    text-align: center;
+    padding: 10px 6px;
     font-size: 14px;
 }
 
-.calendar-column-header span {
+.calendar-timetable thead th span {
     display: block;
     font-weight: normal;
     font-size: 12px;
@@ -289,15 +309,52 @@ h3 {
     margin-top: 2px;
 }
 
+.calendar-time-col {
+    width: 78px;
+    background-color: #f4f6f9;
+    color: #263b5e;
+    font-weight: bold;
+    font-size: 13px;
+    text-align: center;
+    vertical-align: middle !important;
+}
+
+.calendar-cell {
+    min-height: 56px;
+    height: 56px;
+    background-color: #fbfcfe;
+    transition: background-color 0.12s, outline 0.12s;
+}
+
+.calendar-cell.drag-over {
+    background-color: #e3efff;
+    outline: 2px dashed #4169a1;
+    outline-offset: -2px;
+}
+
+.calendar-cell-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
 .calendar-card {
     background-color: white;
     border: 1px solid #d5deea;
     border-left: 4px solid #4169a1;
     border-radius: 6px;
-    padding: 8px 10px;
-    font-size: 13px;
-    cursor: pointer;
-    transition: box-shadow 0.15s, transform 0.15s;
+    padding: 7px 9px;
+    font-size: 12.5px;
+    cursor: grab;
+    transition: box-shadow 0.15s, transform 0.15s, opacity 0.15s;
+}
+
+.calendar-card:active {
+    cursor: grabbing;
+}
+
+.calendar-card.dragging {
+    opacity: 0.45;
 }
 
 .calendar-card:hover {

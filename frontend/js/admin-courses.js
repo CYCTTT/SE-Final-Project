@@ -597,6 +597,94 @@ function toIsoDate(dateObj) {
     return `${y}-${m}-${d}`;
 }
 
+function timeToMinutes(timeStr) {
+    const [hh, mm] = String(timeStr).slice(0, 5).split(":").map(Number);
+    return hh * 60 + mm;
+}
+
+function minutesToTimeStr(totalMinutes) {
+    const hh = String(Math.floor(totalMinutes / 60)).padStart(2, "0");
+    const mm = String(totalMinutes % 60).padStart(2, "0");
+    return `${hh}:${mm}`;
+}
+
+function showCalendarStatus(message, isError = false) {
+    const statusBox = document.getElementById("calendarStatus");
+    if (!statusBox) {
+        return;
+    }
+    statusBox.hidden = false;
+    statusBox.className = isError ? "calendar-status is-error" : "calendar-status";
+    statusBox.textContent = message;
+}
+
+async function moveCourseByDrag(course, targetDate, targetDayIdx, targetHour, anchorDateStr) {
+    const oldStartMins = timeToMinutes(course.start_time);
+    const oldEndMins = timeToMinutes(course.end_time);
+    const duration = Math.max(30, oldEndMins - oldStartMins);
+
+    const newStartMins = targetHour * 60;
+    const newEndMins = newStartMins + duration;
+
+    if (newEndMins > 23 * 60 + 59) {
+        showCalendarStatus("移動後結束時間超過當日 23:59，請改拖曳至較早時段。", true);
+        return;
+    }
+
+    const isSameDay = course.recurrence_type === "single"
+        ? course.course_date === targetDate
+        : course.weekday === targetDayIdx;
+
+    if (isSameDay && oldStartMins === newStartMins) {
+        return;
+    }
+
+    const newStartTime = minutesToTimeStr(newStartMins);
+    const newEndTime = minutesToTimeStr(newEndMins);
+
+    const payload = {
+        teacher_id: Number(course.teacher_id),
+        course_name: course.course_name,
+        recurrence_type: course.recurrence_type,
+        course_date: course.recurrence_type === "single" ? targetDate : null,
+        weekday: course.recurrence_type === "weekly" ? targetDayIdx : null,
+        effective_start_date: course.recurrence_type === "weekly" ? course.effective_start_date : null,
+        effective_end_date: course.recurrence_type === "weekly" ? course.effective_end_date : null,
+        start_time: newStartTime,
+        end_time: newEndTime,
+        preferred_room: course.preferred_room || null
+    };
+
+    try {
+        const response = await fetch(`${API_URL}/courses/admin/${course.id}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            credentials: "include",
+            body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        if (!response.ok) {
+            throw new Error(result.detail || "更新課程日期時間失敗");
+        }
+
+        const weekdayLabels = ["星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"];
+        const targetLabel = course.recurrence_type === "single"
+            ? `${targetDate}`
+            : `每週${weekdayLabels[targetDayIdx]}`;
+
+        await loadWeeklyCalendar(anchorDateStr);
+        showCalendarStatus(
+            `已將「${course.course_name}」調整至 ${targetLabel} ${newStartTime} - ${newEndTime}`
+        );
+    } catch (error) {
+        console.error(error);
+        showCalendarStatus(error.message || "拖曳調整課程失敗，請稍後再試。", true);
+    }
+}
+
 function renderCalendarGrid(courses, anchorDateStr) {
     const calendarContainer = document.getElementById("calendarContainer");
     calendarContainer.innerHTML = "";
@@ -636,21 +724,27 @@ function renderCalendarGrid(courses, anchorDateStr) {
     controls.appendChild(rangeSpan);
     calendarContainer.appendChild(controls);
 
-    const grid = document.createElement("div");
-    grid.className = "calendar-grid";
+    const hint = document.createElement("p");
+    hint.className = "calendar-hint";
+    hint.textContent = "提示：可直接以滑鼠拖曳課程卡片至其他日期或時段修改時間，或點擊卡片開啟完整編輯表單。";
+    calendarContainer.appendChild(hint);
+
+    const statusBox = document.createElement("div");
+    statusBox.id = "calendarStatus";
+    statusBox.className = "calendar-status";
+    statusBox.hidden = true;
+    calendarContainer.appendChild(statusBox);
 
     const weekdayLabels = ["星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"];
+    const coursesById = new Map(courses.map(c => [String(c.id), c]));
+
+    // 計算當週所有顯示課程與小時範圍
+    const dayCoursesList = [];
+    let minHour = 8;
+    let maxHour = 21;
 
     for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
         const colDate = weekDates[dayIdx];
-        const col = document.createElement("div");
-        col.className = "calendar-column";
-
-        const header = document.createElement("div");
-        header.className = "calendar-column-header";
-        header.innerHTML = `${weekdayLabels[dayIdx]}<span>${colDate}</span>`;
-        col.appendChild(header);
-
         const dayCourses = courses
             .filter(c => {
                 if (c.recurrence_type === "single") {
@@ -664,51 +758,152 @@ function renderCalendarGrid(courses, anchorDateStr) {
             })
             .sort((a, b) => String(a.start_time).localeCompare(String(b.start_time)));
 
-        if (dayCourses.length === 0) {
-            const empty = document.createElement("div");
-            empty.className = "calendar-empty";
-            empty.textContent = "無課程";
-            col.appendChild(empty);
-        } else {
-            dayCourses.forEach(course => {
-                const card = document.createElement("div");
-                card.className = `calendar-card ${course.recurrence_type === "single" ? "is-single" : ""}`;
-                card.title = "點擊編輯此課程";
-                card.addEventListener("click", () => editCourse(course));
+        dayCourses.forEach(c => {
+            const startH = Math.floor(timeToMinutes(c.start_time) / 60);
+            if (startH < minHour) minHour = startH;
+            if (startH > maxHour) maxHour = startH;
+        });
 
-                const timeDiv = document.createElement("div");
-                timeDiv.className = "calendar-card-time";
-                timeDiv.textContent = `${String(course.start_time).slice(0, 5)} - ${String(course.end_time).slice(0, 5)}`;
-
-                const titleDiv = document.createElement("div");
-                titleDiv.className = "calendar-card-title";
-                titleDiv.textContent = course.course_name;
-
-                const metaDiv = document.createElement("div");
-                metaDiv.className = "calendar-card-meta";
-                const teacherLabel = course.teacher_name || course.teacher_username;
-                const roomLabel = course.preferred_room || "未指定教室";
-                metaDiv.textContent = `${teacherLabel}｜${roomLabel}`;
-
-                const badge = document.createElement("span");
-                badge.className = "calendar-badge";
-                badge.textContent = course.recurrence_type === "single" ? "單次" : "每週";
-
-                card.appendChild(timeDiv);
-                card.appendChild(titleDiv);
-                card.appendChild(metaDiv);
-                card.appendChild(badge);
-                col.appendChild(card);
-            });
-        }
-
-        grid.appendChild(col);
+        dayCoursesList.push(dayCourses);
     }
 
-    calendarContainer.appendChild(grid);
+    const wrapper = document.createElement("div");
+    wrapper.className = "calendar-timetable-wrapper";
+
+    const table = document.createElement("table");
+    table.className = "calendar-timetable";
+
+    const thead = document.createElement("thead");
+    const headRow = document.createElement("tr");
+
+    const timeHead = document.createElement("th");
+    timeHead.className = "calendar-time-col";
+    timeHead.textContent = "時段";
+    headRow.appendChild(timeHead);
+
+    for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
+        const th = document.createElement("th");
+        th.innerHTML = `${weekdayLabels[dayIdx]}<span>${weekDates[dayIdx]}</span>`;
+        headRow.appendChild(th);
+    }
+
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+
+    for (let hour = minHour; hour <= maxHour; hour++) {
+        const tr = document.createElement("tr");
+
+        const timeTd = document.createElement("td");
+        timeTd.className = "calendar-time-col";
+        timeTd.textContent = `${String(hour).padStart(2, "0")}:00`;
+        tr.appendChild(timeTd);
+
+        for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
+            const colDate = weekDates[dayIdx];
+            const td = document.createElement("td");
+            td.className = "calendar-cell";
+            td.dataset.date = colDate;
+            td.dataset.dayIdx = String(dayIdx);
+            td.dataset.hour = String(hour);
+
+            td.addEventListener("dragover", event => {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = "move";
+                td.classList.add("drag-over");
+            });
+
+            td.addEventListener("dragleave", () => {
+                td.classList.remove("drag-over");
+            });
+
+            td.addEventListener("drop", async event => {
+                event.preventDefault();
+                td.classList.remove("drag-over");
+                const draggedId = event.dataTransfer.getData("text/plain");
+                const draggedCourse = coursesById.get(draggedId);
+                if (!draggedCourse) {
+                    return;
+                }
+                await moveCourseByDrag(
+                    draggedCourse,
+                    colDate,
+                    dayIdx,
+                    hour,
+                    dateInput.value
+                );
+            });
+
+            const slotCourses = dayCoursesList[dayIdx].filter(c => {
+                const startH = Math.floor(timeToMinutes(c.start_time) / 60);
+                return startH === hour;
+            });
+
+            if (slotCourses.length > 0) {
+                const cellCards = document.createElement("div");
+                cellCards.className = "calendar-cell-cards";
+
+                slotCourses.forEach(course => {
+                    const card = document.createElement("div");
+                    card.className = `calendar-card ${course.recurrence_type === "single" ? "is-single" : ""}`;
+                    card.draggable = true;
+                    card.title = "拖曳可移動日期／時段，點擊可完整編輯";
+
+                    card.addEventListener("dragstart", event => {
+                        event.dataTransfer.setData("text/plain", String(course.id));
+                        event.dataTransfer.effectAllowed = "move";
+                        card.classList.add("dragging");
+                    });
+
+                    card.addEventListener("dragend", () => {
+                        card.classList.remove("dragging");
+                        document.querySelectorAll(".calendar-cell.drag-over")
+                            .forEach(el => el.classList.remove("drag-over"));
+                    });
+
+                    card.addEventListener("click", () => editCourse(course));
+
+                    const timeDiv = document.createElement("div");
+                    timeDiv.className = "calendar-card-time";
+                    timeDiv.textContent = `${String(course.start_time).slice(0, 5)} - ${String(course.end_time).slice(0, 5)}`;
+
+                    const titleDiv = document.createElement("div");
+                    titleDiv.className = "calendar-card-title";
+                    titleDiv.textContent = course.course_name;
+
+                    const metaDiv = document.createElement("div");
+                    metaDiv.className = "calendar-card-meta";
+                    const teacherLabel = course.teacher_name || course.teacher_username;
+                    const roomLabel = course.preferred_room || "未指定教室";
+                    metaDiv.textContent = `${teacherLabel}｜${roomLabel}`;
+
+                    const badge = document.createElement("span");
+                    badge.className = "calendar-badge";
+                    badge.textContent = course.recurrence_type === "single" ? "單次" : "每週";
+
+                    card.appendChild(timeDiv);
+                    card.appendChild(titleDiv);
+                    card.appendChild(metaDiv);
+                    card.appendChild(badge);
+                    cellCards.appendChild(card);
+                });
+
+                td.appendChild(cellCards);
+            }
+
+            tr.appendChild(td);
+        }
+
+        tbody.appendChild(tr);
+    }
+
+    table.appendChild(tbody);
+    wrapper.appendChild(table);
+    calendarContainer.appendChild(wrapper);
 }
 
-async function loadWeeklyCalendar() {
+async function loadWeeklyCalendar(anchorDateStr = null) {
     const calendarContainer = document.getElementById("calendarContainer");
     calendarContainer.textContent = "載入行事曆中...";
 
@@ -720,7 +915,7 @@ async function loadWeeklyCalendar() {
             throw new Error("無法取得課程資料");
         }
         const data = await response.json();
-        renderCalendarGrid(data.courses || [], toIsoDate(new Date()));
+        renderCalendarGrid(data.courses || [], anchorDateStr || toIsoDate(new Date()));
     } catch (error) {
         console.error(error);
         calendarContainer.textContent = "載入週行事曆失敗，請稍後再試。";
