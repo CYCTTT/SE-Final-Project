@@ -6,6 +6,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>管院空間查詢系統</title>
 
+  <!-- Pannellum：360° 全景瀏覽套件 -->
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/pannellum@2.5.7/build/pannellum.css"
+  >
+  <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.7/build/pannellum.js"></script>
+
   <style>
     * { box-sizing: border-box; }
 
@@ -313,6 +320,84 @@
       vertical-align: top;
     }
 
+    /* 360° 全景按鈕 */
+    .panorama-button {
+      display: inline-block;
+      margin: 18px 0 8px;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 18px;
+      background: #183b56;
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .panorama-button:hover { background: #315d7c; }
+
+    /* 360° 全景視窗 */
+    .panorama-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: rgba(0, 0, 0, .78);
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .panorama-modal.show { display: flex; }
+
+    .panorama-content {
+      width: 100%;
+      max-width: 1000px;
+      background: white;
+      border-radius: 14px;
+      padding: 18px;
+      overflow: hidden;
+    }
+
+    .panorama-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .panorama-header h2 {
+      margin: 0;
+      color: #183b56;
+      font-size: 20px;
+    }
+
+    .panorama-close {
+      border: none;
+      background: none;
+      color: #65717d;
+      font-size: 30px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    #panoramaViewer {
+      width: 100%;
+      height: min(65vh, 600px);
+      min-height: 300px;
+      background: #18232c;
+      border-radius: 9px;
+      overflow: hidden;
+    }
+
+    .panorama-tip {
+      margin: 12px 2px 0;
+      color: #84909c;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
     .photo-section { margin-top: 22px; }
 
     .photo-section h3 {
@@ -413,6 +498,9 @@
         font-size: 8px;
       }
       #photoArea { height: 300px; }
+      .panorama-content { padding: 12px; }
+      .panorama-header h2 { font-size: 17px; }
+      #panoramaViewer { height: 55vh; min-height: 260px; }
     }
   </style>
 </head>
@@ -536,6 +624,28 @@
   </div>
 </div>
 
+<!-- 360° 全景視窗 -->
+<div class="panorama-modal" id="panoramaModal">
+  <div class="panorama-content">
+    <div class="panorama-header">
+      <h2 id="panoramaTitle">360° 全景瀏覽</h2>
+      <button
+        type="button"
+        class="panorama-close"
+        id="closePanorama"
+        aria-label="關閉全景瀏覽"
+      >&times;</button>
+    </div>
+
+    <div id="panoramaViewer"></div>
+
+    <p class="panorama-tip">
+      按住滑鼠左鍵拖曳即可旋轉視角，也可以使用滑鼠滾輪放大縮小。
+      目前使用的是測試照片，並非該教室的實際影像。
+    </p>
+  </div>
+</div>
+
 <footer>管理學院空間查詢系統</footer>
 
 <script>
@@ -573,6 +683,19 @@ const zoomInButton = document.getElementById("zoomIn");
 const zoomOutButton = document.getElementById("zoomOut");
 const resetPhotoButton = document.getElementById("resetPhoto");
 const closeModalButton = document.getElementById("closeModal");
+
+// =========================
+// 360° 全景瀏覽設定
+// =========================
+
+const TEST_PANORAMA_IMAGE = "https://pannellum.org/images/alma.jpg";
+
+const panoramaModal = document.getElementById("panoramaModal");
+const panoramaTitle = document.getElementById("panoramaTitle");
+const panoramaViewerElement = document.getElementById("panoramaViewer");
+const closePanoramaButton = document.getElementById("closePanorama");
+
+let panoramaViewer = null;
 
 // =========================
 // 平面圖與教室位置
@@ -663,6 +786,74 @@ let startX = 0;
 let startY = 0;
 
 let photoRequestId = 0;
+
+// =========================
+// 360° 全景瀏覽功能
+// =========================
+
+function openPanorama(space) {
+  if (typeof pannellum === "undefined") {
+    alert("360° 全景套件載入失敗，請確認網路連線後重新整理頁面。");
+    return;
+  }
+
+  panoramaTitle.textContent =
+    space.code + " " + space.name + "｜360° 全景瀏覽";
+
+  panoramaModal.classList.add("show");
+
+  if (panoramaViewer) {
+    panoramaViewer.destroy();
+    panoramaViewer = null;
+  }
+
+  panoramaViewerElement.replaceChildren();
+
+  try {
+    panoramaViewer = pannellum.viewer("panoramaViewer", {
+      type: "equirectangular",
+      panorama: TEST_PANORAMA_IMAGE,
+      autoLoad: true,
+      pitch: 0,
+      yaw: 0,
+      hfov: 100,
+      showControls: true,
+      showZoomCtrl: true,
+      showFullscreenCtrl: true,
+      mouseZoom: true,
+      draggable: true,
+      minHfov: 50,
+      maxHfov: 120
+    });
+
+    panoramaViewer.on("error", function(error) {
+      console.error("360° 全景載入失敗：", error);
+    });
+  } catch (error) {
+    console.error("建立 360° 全景瀏覽器失敗：", error);
+    panoramaViewerElement.textContent =
+      "全景照片載入失敗，請確認網路連線後再試一次。";
+  }
+}
+
+function closePanorama() {
+  panoramaModal.classList.remove("show");
+
+  if (panoramaViewer) {
+    panoramaViewer.destroy();
+    panoramaViewer = null;
+  }
+
+  panoramaViewerElement.replaceChildren();
+}
+
+closePanoramaButton.addEventListener("click", closePanorama);
+
+panoramaModal.addEventListener("click", event => {
+  if (event.target === panoramaModal) {
+    closePanorama();
+  }
+});
 
 // =========================
 // 資料欄位讀取
@@ -787,7 +978,6 @@ function normalizeSpace(data) {
 
   let normalizedFloor = normalizeFloor(floorValue);
 
-  // 資料庫未提供可辨識樓層時，才嘗試從教室編號判斷
   if (!normalizedFloor && spaceCode) {
     const roomCode = spaceCode.toUpperCase();
 
@@ -891,7 +1081,6 @@ async function loadSpaces() {
       throw new Error("API 回傳資料格式錯誤，預期應為陣列");
     }
 
-    // 不因為樓層無法辨識，就排除該筆空間資料
     spaces = data
       .map(normalizeSpace)
       .filter(space => space.code);
@@ -1199,18 +1388,8 @@ async function showDetails(space) {
   modalTitle.textContent = space.code;
   modalDetails.replaceChildren();
 
-  const knownFields = new Set([
-    "code", "space_code", "room_code", "space_number",
-    "room_number", "room_no", "space_no", "room_id", "space_id",
-    "name", "space_name", "room_name",
-    "floor", "floor_name", "building_floor",
-    "capacity", "max_capacity", "people_capacity", "seats",
-    "space_type", "room_type", "type", "category",
-    "空間編號", "教室編號", "空間名稱", "教室名稱",
-    "樓層", "所在樓層", "人數", "容納人數",
-    "空間類型", "教室類型"
-  ]);
-
+  // 只顯示一般使用者需要的基本資訊
+  // 不再列出資料庫的其他內部欄位
   const rows = [
     ["空間編號", space.code],
     ["空間名稱", space.name],
@@ -1240,32 +1419,20 @@ async function showDetails(space) {
     modalDetails.appendChild(row);
   });
 
-  // 顯示資料庫中的其他欄位
-  Object.entries(space).forEach(([key, value]) => {
-    if (knownFields.has(key.toLowerCase())) return;
+  // 360° 全景瀏覽按鈕
+  const panoramaButton = document.createElement("button");
+  panoramaButton.type = "button";
+  panoramaButton.className = "panorama-button";
+  panoramaButton.textContent = "360° 全景瀏覽";
 
-    if (
-      value === null ||
-      value === undefined ||
-      typeof value === "object"
-    ) {
-      return;
-    }
-
-    const row = document.createElement("div");
-    row.className = "detail-row";
-
-    const strong = document.createElement("strong");
-    strong.textContent = key;
-
-    row.append(
-      strong,
-      document.createTextNode(String(value))
-    );
-
-    modalDetails.appendChild(row);
+  panoramaButton.addEventListener("click", event => {
+    event.stopPropagation();
+    openPanorama(space);
   });
 
+  modalDetails.appendChild(panoramaButton);
+
+  // 一般空間照片
   photoArea.replaceChildren();
 
   const loading = document.createElement("div");
@@ -1282,6 +1449,7 @@ async function showDetails(space) {
 
   const path = await findImage(space.code);
 
+  // 避免快速切換教室時顯示錯誤照片
   if (requestId !== photoRequestId) return;
   if (!detailModal.classList.contains("show")) return;
 
@@ -1388,6 +1556,10 @@ resetPhotoButton.addEventListener("click", resetPhoto);
 // =========================
 
 function closeModal() {
+  if (panoramaModal.classList.contains("show")) {
+    closePanorama();
+  }
+
   detailModal.classList.remove("show");
   photoRequestId++;
   isDragging = false;
@@ -1401,9 +1573,14 @@ detailModal.addEventListener("click", event => {
   }
 });
 
+// 按 Esc 時先關閉 360° 視窗，再關閉詳細資訊視窗
 document.addEventListener("keydown", event => {
   if (event.key === "Escape") {
-    closeModal();
+    if (panoramaModal.classList.contains("show")) {
+      closePanorama();
+    } else if (detailModal.classList.contains("show")) {
+      closeModal();
+    }
   }
 });
 
