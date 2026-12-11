@@ -4,10 +4,38 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>管院空間管理系統</title>
 
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="/frontend/css/style.css">
+
+    <style>
+        /* 管院空間查詢卡片連結 */
+        .module-link {
+            display: block;
+            color: inherit;
+            text-decoration: none;
+            width: 100%;
+            height: 100%;
+        }
+
+        .module-card {
+            position: relative;
+        }
+
+        /* 讓整張卡片都可以點擊 */
+        .module-link::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+        }
+
+        .module-link:hover h3 {
+            color: #426b89;
+        }
+    </style>
 </head>
+
 <body>
 
     <header>
@@ -16,23 +44,46 @@
     </header>
 
     <main>
+
         <section class="welcome">
+
             <h2>歡迎使用管院空間管理系統</h2>
-            <p>提供管院空間查詢、空間與物品預約借用，以及志願排課服務。</p>
+
+            <p>
+                提供管院空間查詢、空間與物品預約借用，
+                以及志願排課服務。
+            </p>
 
             <div class="actions">
-                <a href="login.html" class="btn">登入系統</a>
-                <a href="register.html" class="btn secondary">註冊帳號</a>
+
+                <a href="/frontend/spaces.html" class="btn">
+                    空間查詢
+                </a>
+
+                <a href="/frontend/login.html" class="btn">
+                    登入系統
+                </a>
+
+                <a href="/frontend/register.html" class="btn secondary">
+                    註冊帳號
+                </a>
+
             </div>
+
         </section>
 
         <section class="modules">
+
             <h2>系統功能</h2>
 
             <div class="module-list">
+
+                <!-- 管院空間查詢：整張卡片都可以點擊 -->
                 <div class="module-card">
-                    <h3>管院空間查詢</h3>
-                    <p>查詢管院各項空間資訊。</p>
+                    <a href="/frontend/spaces.html" class="module-link">
+                        <h3>管院空間查詢</h3>
+                        <p>不需登入即可查詢管院各樓層空間資訊。</p>
+                    </a>
                 </div>
 
                 <div class="module-card">
@@ -44,8 +95,11 @@
                     <h3>志願排課</h3>
                     <p>協助使用者進行課程志願安排。</p>
                 </div>
+
             </div>
+
         </section>
+
     </main>
 
     <footer>
