@@ -7,9 +7,7 @@
   <title>管院空間查詢系統</title>
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -24,15 +22,8 @@
       padding: 28px 7%;
     }
 
-    header h1 {
-      margin: 0 0 8px;
-      font-size: 28px;
-    }
-
-    header p {
-      margin: 0;
-      color: #d8e4ed;
-    }
+    header h1 { margin: 0 0 8px; font-size: 28px; }
+    header p { margin: 0; color: #d8e4ed; }
 
     nav {
       background: white;
@@ -77,11 +68,7 @@
       font-size: 22px;
     }
 
-    .floor-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .floor-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 
     .floor-tab {
       border: 1px solid #d5dce4;
@@ -94,9 +81,7 @@
       font-weight: bold;
     }
 
-    .floor-tab:hover {
-      border-color: #426b89;
-    }
+    .floor-tab:hover { border-color: #426b89; }
 
     .floor-tab.active {
       background: #183b56;
@@ -135,10 +120,7 @@
       object-fit: contain;
     }
 
-    #floorMarkers {
-      position: absolute;
-      inset: 0;
-    }
+    #floorMarkers { position: absolute; inset: 0; }
 
     .room-marker {
       position: absolute;
@@ -183,10 +165,7 @@
       margin: 28px 0 18px;
     }
 
-    .summary strong {
-      color: #183b56;
-      font-size: 20px;
-    }
+    .summary strong { color: #183b56; font-size: 20px; }
 
     .filters {
       display: grid;
@@ -195,8 +174,7 @@
       margin-bottom: 24px;
     }
 
-    input,
-    select {
+    input, select {
       width: 100%;
       padding: 12px;
       border: 1px solid #d5dce4;
@@ -206,8 +184,7 @@
       color: #263445;
     }
 
-    input:focus,
-    select:focus {
+    input:focus, select:focus {
       outline: 2px solid #7da6c5;
       border-color: #426b89;
     }
@@ -250,9 +227,7 @@
       color: #84909c;
     }
 
-    .card-info {
-      padding: 18px;
-    }
+    .card-info { padding: 18px; }
 
     .room-code {
       font-size: 21px;
@@ -261,16 +236,9 @@
       margin-bottom: 8px;
     }
 
-    .room-name {
-      font-size: 16px;
-      margin-bottom: 14px;
-    }
+    .room-name { font-size: 16px; margin-bottom: 14px; }
 
-    .tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; }
 
     .tag {
       display: inline-block;
@@ -288,9 +256,8 @@
       background: white;
       border-radius: 12px;
       color: #778391;
+      line-height: 1.7;
     }
-
-    /* 詳細資訊視窗 */
 
     .modal {
       display: none;
@@ -303,9 +270,7 @@
       z-index: 10;
     }
 
-    .modal.show {
-      display: flex;
-    }
+    .modal.show { display: flex; }
 
     .modal-content {
       background: white;
@@ -324,10 +289,7 @@
       margin-bottom: 18px;
     }
 
-    .modal-header h2 {
-      margin: 0;
-      color: #183b56;
-    }
+    .modal-header h2 { margin: 0; color: #183b56; }
 
     .close {
       border: none;
@@ -351,11 +313,7 @@
       vertical-align: top;
     }
 
-    /* 照片區域 */
-
-    .photo-section {
-      margin-top: 22px;
-    }
+    .photo-section { margin-top: 22px; }
 
     .photo-section h3 {
       color: #183b56;
@@ -380,9 +338,7 @@
       font-size: 14px;
     }
 
-    .photo-toolbar button:hover {
-      background: #315d7c;
-    }
+    .photo-toolbar button:hover { background: #315d7c; }
 
     .photo-tip {
       color: #84909c;
@@ -390,8 +346,6 @@
       margin: 0 0 12px;
       line-height: 1.6;
     }
-
-    /* 照片觀看視窗 */
 
     #photoArea {
       width: 100%;
@@ -406,8 +360,6 @@
       touch-action: none;
     }
 
-    /* 可拖曳及縮放的照片 */
-
     .room-photo {
       width: 100%;
       height: 100%;
@@ -421,9 +373,7 @@
       flex-shrink: 0;
     }
 
-    .room-photo:active {
-      cursor: grabbing;
-    }
+    .room-photo:active { cursor: grabbing; }
 
     .photo-message {
       padding: 22px;
@@ -441,18 +391,9 @@
     }
 
     @media (max-width: 850px) {
-      .space-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
-
-      .filters {
-        grid-template-columns: repeat(2, 1fr);
-      }
-
-      .floor-plan-shell {
-        padding: 7px;
-      }
-
+      .space-grid { grid-template-columns: repeat(2, 1fr); }
+      .filters { grid-template-columns: repeat(2, 1fr); }
+      .floor-plan-shell { padding: 7px; }
       .room-marker {
         min-width: 34px;
         min-height: 21px;
@@ -461,34 +402,17 @@
     }
 
     @media (max-width: 550px) {
-      .space-grid,
-      .filters {
-        grid-template-columns: 1fr;
-      }
-
-      header h1 {
-        font-size: 23px;
-      }
-
-      .modal-content {
-        padding: 18px;
-      }
-
-      .floor-tab {
-        flex: 1;
-        padding: 9px 10px;
-      }
-
+      .space-grid, .filters { grid-template-columns: 1fr; }
+      header h1 { font-size: 23px; }
+      .modal-content { padding: 18px; }
+      .floor-tab { flex: 1; padding: 9px 10px; }
       .room-marker {
         min-width: 29px;
         min-height: 19px;
         padding: 2px 3px;
         font-size: 8px;
       }
-
-      #photoArea {
-        height: 300px;
-      }
+      #photoArea { height: 300px; }
     }
   </style>
 </head>
@@ -501,7 +425,7 @@
 </header>
 
 <nav>
-  <a href="index.html">返回首頁</a>
+  <a href="/frontend/index.html">返回首頁</a>
 </nav>
 
 <main>
@@ -512,10 +436,7 @@
     五樓為教授研究室，不列入本系統可查詢空間。
   </div>
 
-  <!-- 樓層平面圖 -->
-
   <section aria-labelledby="floorPlanHeading">
-
     <div class="section-heading">
       <h2 id="floorPlanHeading">管院樓層平面圖</h2>
 
@@ -548,20 +469,14 @@
         平面圖依學校提供之樓層導覽圖標示；標記位置為查詢導引用途。
       </p>
     </div>
-
   </section>
-
-  <!-- 空間列表 -->
 
   <div class="summary">
     <strong>空間列表</strong>
-    <span id="resultCount">共 37 筆空間</span>
+    <span id="resultCount">正在載入空間資料...</span>
   </div>
 
-  <!-- 搜尋與篩選 -->
-
   <div class="filters">
-
     <input
       type="text"
       id="searchInput"
@@ -579,15 +494,6 @@
 
     <select id="typeFilter">
       <option value="">全部空間類型</option>
-      <option value="一般教室">一般教室</option>
-      <option value="研討室">研討室</option>
-      <option value="會議室">會議室</option>
-      <option value="會議廳">會議廳</option>
-      <option value="個案教室">個案教室</option>
-      <option value="個案階梯教室">個案階梯教室</option>
-      <option value="研究室">研究室</option>
-      <option value="未來教室">未來教室</option>
-      <option value="其他空間">其他空間</option>
     </select>
 
     <select id="capacityFilter">
@@ -598,33 +504,21 @@
       <option value="100">100 人以上</option>
       <option value="200">200 人以上</option>
     </select>
-
   </div>
 
   <div class="space-grid" id="spaceList"></div>
-
 </main>
 
-<!-- 空間詳細資訊視窗 -->
-
 <div class="modal" id="detailModal">
-
   <div class="modal-content">
-
     <div class="modal-header">
       <h2 id="modalTitle">空間詳細資訊</h2>
-
-      <button class="close" id="closeModal" aria-label="關閉">
-        &times;
-      </button>
+      <button class="close" id="closeModal" aria-label="關閉">&times;</button>
     </div>
 
     <div id="modalDetails"></div>
 
-    <!-- 空間照片與視角展示 -->
-
     <div class="photo-section">
-
       <h3>空間照片與視角展示</h3>
 
       <div class="photo-toolbar">
@@ -638,774 +532,921 @@
       </p>
 
       <div id="photoArea"></div>
-
     </div>
-
   </div>
-
 </div>
 
 <footer>管理學院空間查詢系統</footer>
 
 <script>
+"use strict";
 
-  // =========================
-  // 37 間空間基本資料
-  // =========================
+// =========================
+// API 設定
+// =========================
 
-  const spaces = [
+const API_BASE = "";
 
-    // 4F
-    { code: "管457", name: "一般教室", capacity: 60, floor: "4F", type: "一般教室" },
-    { code: "管451", name: "研討室", capacity: 20, floor: "4F", type: "研討室" },
-    { code: "管443", name: "一般教室", capacity: 50, floor: "4F", type: "一般教室" },
-    { code: "管432", name: "國企系會議室", capacity: 20, floor: "4F", type: "會議室" },
-    { code: "管427", name: "會議室", capacity: 40, floor: "4F", type: "會議室" },
-    { code: "管406", name: "國企系碩士生研究室 (2)", capacity: 12, floor: "4F", type: "研究室" },
-    { code: "管405", name: "國企系碩士生研究室 (1)", capacity: 12, floor: "4F", type: "研究室" },
+let spaces = [];
+let selectedPlanFloor = "1F";
 
-    // 3F
-    { code: "管371", name: "會議廳", capacity: 250, floor: "3F", type: "會議廳" },
-    { code: "管352", name: "默契咖啡", capacity: 42, floor: "3F", type: "其他空間" },
-    { code: "管350", name: "國企系研討室", capacity: 20, floor: "3F", type: "研討室" },
-    { code: "管331", name: "一般教室", capacity: 100, floor: "3F", type: "一般教室" },
-    { code: "管329", name: "一般教室", capacity: 60, floor: "3F", type: "一般教室" },
-    { code: "管328", name: "觀餐系研討室", capacity: 20, floor: "3F", type: "研討室" },
-    { code: "管320", name: "經濟系研討室", capacity: 15, floor: "3F", type: "研討室" },
-    { code: "管316", name: "經濟系會議室", capacity: 10, floor: "3F", type: "會議室" },
-    { code: "管312", name: "一般教室", capacity: 40, floor: "3F", type: "一般教室" },
-    { code: "管305", name: "一般教室", capacity: 30, floor: "3F", type: "一般教室" },
+// =========================
+// DOM 元素
+// =========================
 
-    // 2F
-    { code: "管268", name: "會議廳", capacity: 270, floor: "2F", type: "會議廳" },
-    { code: "管260", name: "會議廳", capacity: 120, floor: "2F", type: "會議廳" },
-    { code: "管255", name: "會議室", capacity: 30, floor: "2F", type: "會議室" },
-    { code: "管241", name: "個案階梯教室", capacity: 100, floor: "2F", type: "個案階梯教室" },
-    { code: "管228", name: "個案階梯教室", capacity: 80, floor: "2F", type: "個案階梯教室" },
-    { code: "管226", name: "個案階梯教室", capacity: 80, floor: "2F", type: "個案階梯教室" },
-    { code: "管217", name: "財金系研討室", capacity: 20, floor: "2F", type: "研討室" },
-    { code: "管215", name: "個案階梯教室", capacity: 100, floor: "2F", type: "個案階梯教室" },
-    { code: "管213", name: "個案教室", capacity: 50, floor: "2F", type: "個案教室" },
-    { code: "管212", name: "財金系教室", capacity: 40, floor: "2F", type: "一般教室" },
-    { code: "管210", name: "一般教室", capacity: 40, floor: "2F", type: "一般教室" },
-    { code: "管207", name: "一般教室", capacity: 40, floor: "2F", type: "一般教室" },
-    { code: "管206", name: "一般教室", capacity: 40, floor: "2F", type: "一般教室" },
-    { code: "管204", name: "一般教室", capacity: 40, floor: "2F", type: "一般教室" },
-    { code: "管203", name: "一般教室", capacity: 40, floor: "2F", type: "一般教室" },
+const spaceList = document.getElementById("spaceList");
+const searchInput = document.getElementById("searchInput");
+const floorFilter = document.getElementById("floorFilter");
+const typeFilter = document.getElementById("typeFilter");
+const capacityFilter = document.getElementById("capacityFilter");
 
-    // 1F
-    { code: "管115", name: "一般教室", capacity: 50, floor: "1F", type: "一般教室" },
-    { code: "管113", name: "一般教室", capacity: 50, floor: "1F", type: "一般教室" },
-    { code: "管112", name: "一般教室", capacity: 50, floor: "1F", type: "一般教室" },
+const floorPlanImage = document.getElementById("floorPlanImage");
+const floorMarkers = document.getElementById("floorMarkers");
+const floorPlanHeading = document.getElementById("floorPlanHeading");
 
-    // B1
-    { code: "管B15", name: "未來教室", capacity: 40, floor: "B1", type: "未來教室" },
-    { code: "管B11", name: "一般教室", capacity: 100, floor: "B1", type: "一般教室" }
+const modalTitle = document.getElementById("modalTitle");
+const modalDetails = document.getElementById("modalDetails");
+const photoArea = document.getElementById("photoArea");
+const detailModal = document.getElementById("detailModal");
 
-  ];
+const zoomInButton = document.getElementById("zoomIn");
+const zoomOutButton = document.getElementById("zoomOut");
+const resetPhotoButton = document.getElementById("resetPhoto");
+const closeModalButton = document.getElementById("closeModal");
 
+// =========================
+// 平面圖與教室位置
+// =========================
 
-  // =========================
-  // 平面圖與教室位置
-  // =========================
-
-  const floorPlans = {
-
-    "B1": {
-      image: "images/floor_plans/B1.png",
-      rooms: {
-        "管B11": { x: 65.7, y: 35.7 },
-        "管B15": { x: 65.7, y: 72.4 }
-      }
-    },
-
-    "1F": {
-      image: "images/floor_plans/1F.png",
-      rooms: {
-        "管112": { x: 65.7, y: 50.5 },
-        "管113": { x: 65.7, y: 58.5 },
-        "管115": { x: 65.7, y: 66.5 }
-      }
-    },
-
-    "2F": {
-      image: "images/floor_plans/2F.png",
-      rooms: {
-        "管203": { x: 52.0, y: 50.5 },
-        "管204": { x: 48.0, y: 50.5 },
-        "管206": { x: 49.0, y: 39.3 },
-        "管207": { x: 55.0, y: 39.3 },
-        "管210": { x: 65.7, y: 39.3 },
-        "管212": { x: 65.7, y: 50.5 },
-        "管213": { x: 65.7, y: 58.5 },
-        "管215": { x: 65.7, y: 70.5 },
-        "管217": { x: 65.7, y: 81.2 },
-        "管226": { x: 55.0, y: 89.2 },
-        "管228": { x: 49.0, y: 89.2 },
-        "管241": { x: 15.2, y: 89.2 },
-        "管255": { x: 6.3, y: 58.4 },
-        "管260": { x: 6.3, y: 31.0 },
-        "管268": { x: 20.5, y: 34.1 }
-      }
-    },
-
-    "3F": {
-      image: "images/floor_plans/3F.png",
-      rooms: {
-        "管305": { x: 50.5, y: 50.5 },
-        "管312": { x: 65.7, y: 39.3 },
-        "管316": { x: 65.7, y: 59.0 },
-        "管320": { x: 65.7, y: 81.2 },
-        "管328": { x: 60.0, y: 89.2 },
-        "管329": { x: 55.0, y: 89.2 },
-        "管331": { x: 48.0, y: 89.2 },
-        "管350": { x: 6.3, y: 81.0 },
-        "管352": { x: 6.3, y: 68.5 },
-        "管371": { x: 20.5, y: 34.1 }
-      }
-    },
-
-    "4F": {
-      image: "images/floor_plans/4F.png",
-      rooms: {
-        "管405": { x: 49.0, y: 39.5 },
-        "管406": { x: 54.5, y: 39.5 },
-        "管427": { x: 58.8, y: 89.2 },
-        "管432": { x: 44.0, y: 89.2 },
-        "管443": { x: 13.0, y: 89.2 },
-        "管451": { x: 6.3, y: 81.0 },
-        "管457": { x: 6.3, y: 50.5 }
-      }
+const floorPlans = {
+  "B1": {
+    image: "images/floor_plans/B1.png",
+    rooms: {
+      "管B11": { x: 65.7, y: 35.7 },
+      "管B15": { x: 65.7, y: 72.4 }
     }
+  },
 
-  };
-
-
-  // =========================
-  // 照片載入設定
-  // =========================
-
-  const imageExtensions = [".jpg", ".jpeg", ".png", ".webp"];
-  const photoCache = new Map();
-
-  const spaceList = document.getElementById("spaceList");
-  const searchInput = document.getElementById("searchInput");
-  const floorFilter = document.getElementById("floorFilter");
-  const typeFilter = document.getElementById("typeFilter");
-  const capacityFilter = document.getElementById("capacityFilter");
-
-  let selectedPlanFloor = "1F";
-
-
-  // 依照空間編號自動尋找照片
-
-  function findImage(code) {
-
-    if (photoCache.has(code)) {
-      return photoCache.get(code);
+  "1F": {
+    image: "images/floor_plans/1F.png",
+    rooms: {
+      "管112": { x: 65.7, y: 50.5 },
+      "管113": { x: 65.7, y: 58.5 },
+      "管115": { x: 65.7, y: 66.5 }
     }
-
-    const promise = new Promise(resolve => {
-
-      let index = 0;
-
-      function tryNext() {
-
-        if (index >= imageExtensions.length) {
-          resolve(null);
-          return;
-        }
-
-        const path =
-          "images/spaces/" + code + imageExtensions[index++];
-
-        const testImage = new Image();
-
-        testImage.onload = () => resolve(path);
-        testImage.onerror = tryNext;
-        testImage.src = path;
-
-      }
-
-      tryNext();
-
-    });
-
-    photoCache.set(code, promise);
-
-    return promise;
-  }
-
-
-  // =========================
-  // 搜尋與篩選
-  // =========================
-
-  function getFilteredSpaces() {
-
-    const keyword = searchInput.value.trim().toLowerCase();
-    const floor = floorFilter.value;
-    const type = typeFilter.value;
-    const minCapacity = Number(capacityFilter.value);
-
-    return spaces.filter(space => {
-
-      const matchesKeyword =
-        space.code.toLowerCase().includes(keyword) ||
-        space.name.toLowerCase().includes(keyword);
-
-      const matchesFloor =
-        !floor || space.floor === floor;
-
-      const matchesType =
-        !type || space.type === type;
-
-      const matchesCapacity =
-        minCapacity === 0 ||
-        (space.capacity !== null &&
-         space.capacity >= minCapacity);
-
-      return matchesKeyword &&
-        matchesFloor &&
-        matchesType &&
-        matchesCapacity;
-
-    });
-  }
-
-
-  // =========================
-  // 顯示樓層平面圖
-  // =========================
-
-  function renderFloorPlan() {
-
-    const plan = floorPlans[selectedPlanFloor];
-
-    const image = document.getElementById("floorPlanImage");
-    const markerLayer = document.getElementById("floorMarkers");
-
-    image.src = plan.image;
-    image.alt = "管理學院" + selectedPlanFloor + "樓平面圖";
-
-    markerLayer.replaceChildren();
-
-    const filteredCodes =
-      new Set(getFilteredSpaces().map(space => space.code));
-
-    Object.entries(plan.rooms).forEach(([code, position]) => {
-
-      if (!filteredCodes.has(code)) return;
-
-      const space = spaces.find(item => item.code === code);
-
-      if (!space) return;
-
-      const marker = document.createElement("button");
-
-      marker.type = "button";
-      marker.className = "room-marker";
-      marker.textContent = code;
-      marker.title = space.name + "，" + space.capacity + " 人";
-
-      marker.setAttribute(
-        "aria-label",
-        "查看" + code + " " + space.name
-      );
-
-      marker.style.left = position.x + "%";
-      marker.style.top = position.y + "%";
-
-      marker.addEventListener("click", () => {
-        showDetails(space);
-      });
-
-      markerLayer.appendChild(marker);
-
-    });
-
-
-    // 更新樓層按鈕狀態
-
-    document.querySelectorAll(".floor-tab").forEach(button => {
-
-      const active =
-        button.dataset.floor === selectedPlanFloor;
-
-      button.classList.toggle("active", active);
-
-      button.setAttribute(
-        "aria-pressed",
-        String(active)
-      );
-
-    });
-
-  }
-
-
-  // =========================
-  // 顯示空間卡片
-  // =========================
-
-  function renderSpaces() {
-
-    const filteredSpaces = getFilteredSpaces();
-
-    document.getElementById("resultCount").textContent =
-      `共 ${filteredSpaces.length} 筆空間`;
-
-
-    if (filteredSpaces.length === 0) {
-
-      spaceList.innerHTML =
-        '<div class="empty">找不到符合條件的空間，請調整搜尋條件。</div>';
-
-    } else {
-
-      spaceList.innerHTML = filteredSpaces.map(space => `
-
-        <div class="space-card" data-code="${space.code}">
-
-          <div
-            class="card-photo-placeholder"
-            data-photo-code="${space.code}"
-          >
-            載入照片中...
-          </div>
-
-          <div class="card-info">
-
-            <div class="room-code">${space.code}</div>
-
-            <div class="room-name">${space.name}</div>
-
-            <div class="tags">
-
-              <span class="tag">${space.floor}</span>
-
-              <span class="tag">${space.type}</span>
-
-              <span class="tag">
-                ${space.capacity === null
-                  ? "人數未標示"
-                  : space.capacity + " 人"}
-              </span>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      `).join("");
-
-
-      // 載入卡片照片
-
-      filteredSpaces.forEach(async space => {
-
-        const path = await findImage(space.code);
-
-        const container = Array.from(
-          spaceList.querySelectorAll(".card-photo-placeholder")
-        ).find(item =>
-          item.dataset.photoCode === space.code
-        );
-
-        if (!container) return;
-
-        if (!path) {
-          container.textContent = "尚無照片";
-          return;
-        }
-
-        const img = document.createElement("img");
-
-        img.src = path;
-        img.alt = space.code + " 空間照片";
-        img.className = "card-photo";
-
-        container.replaceWith(img);
-
-      });
-
-
-      // 點擊卡片開啟詳細資訊
-
-      document.querySelectorAll(".space-card").forEach(card => {
-
-        card.addEventListener("click", () => {
-
-          const space = spaces.find(
-            item => item.code === card.dataset.code
-          );
-
-          if (space) {
-            showDetails(space);
-          }
-
-        });
-
-      });
-
+  },
+
+  "2F": {
+    image: "images/floor_plans/2F.png",
+    rooms: {
+      "管203": { x: 52.0, y: 50.5 },
+      "管204": { x: 48.0, y: 50.5 },
+      "管206": { x: 49.0, y: 39.3 },
+      "管207": { x: 55.0, y: 39.3 },
+      "管210": { x: 65.7, y: 39.3 },
+      "管212": { x: 65.7, y: 50.5 },
+      "管213": { x: 65.7, y: 58.5 },
+      "管215": { x: 65.7, y: 70.5 },
+      "管217": { x: 65.7, y: 81.2 },
+      "管226": { x: 55.0, y: 89.2 },
+      "管228": { x: 49.0, y: 89.2 },
+      "管241": { x: 15.2, y: 89.2 },
+      "管255": { x: 6.3, y: 58.4 },
+      "管260": { x: 6.3, y: 31.0 },
+      "管268": { x: 20.5, y: 34.1 }
     }
+  },
 
-    renderFloorPlan();
-
-  }
-
-
-  // =========================
-  // 照片縮放與拖曳設定
-  // =========================
-
-  let photoScale = 1;
-  let photoX = 0;
-  let photoY = 0;
-
-  let isDragging = false;
-  let startX = 0;
-  let startY = 0;
-
-
-  // 更新照片位置與大小
-
-  function updatePhotoTransform(img) {
-
-    img.style.transform =
-      `translate(${photoX}px, ${photoY}px) scale(${photoScale})`;
-
-  }
-
-
-  // 重設照片
-
-  function resetPhoto() {
-
-    photoScale = 1;
-    photoX = 0;
-    photoY = 0;
-    isDragging = false;
-
-    const img = document.querySelector("#photoArea .room-photo");
-
-    if (img) {
-      updatePhotoTransform(img);
+  "3F": {
+    image: "images/floor_plans/3F.png",
+    rooms: {
+      "管305": { x: 50.5, y: 50.5 },
+      "管312": { x: 65.7, y: 39.3 },
+      "管316": { x: 65.7, y: 59.0 },
+      "管320": { x: 65.7, y: 81.2 },
+      "管328": { x: 60.0, y: 89.2 },
+      "管329": { x: 55.0, y: 89.2 },
+      "管331": { x: 48.0, y: 89.2 },
+      "管350": { x: 6.3, y: 81.0 },
+      "管352": { x: 6.3, y: 68.5 },
+      "管371": { x: 20.5, y: 34.1 }
     }
+  },
 
+  "4F": {
+    image: "images/floor_plans/4F.png",
+    rooms: {
+      "管405": { x: 49.0, y: 39.5 },
+      "管406": { x: 54.5, y: 39.5 },
+      "管427": { x: 58.8, y: 89.2 },
+      "管432": { x: 44.0, y: 89.2 },
+      "管443": { x: 13.0, y: 89.2 },
+      "管451": { x: 6.3, y: 81.0 },
+      "管457": { x: 6.3, y: 50.5 }
+    }
+  }
+};
+
+// =========================
+// 照片載入設定
+// =========================
+
+const imageExtensions = [".jpg", ".jpeg", ".png", ".webp"];
+const photoCache = new Map();
+
+let photoScale = 1;
+let photoX = 0;
+let photoY = 0;
+
+let isDragging = false;
+let startX = 0;
+let startY = 0;
+
+let photoRequestId = 0;
+
+// =========================
+// 資料欄位讀取
+// =========================
+
+function getField(data, candidates) {
+  for (const key of candidates) {
+    if (
+      Object.prototype.hasOwnProperty.call(data, key) &&
+      data[key] !== null &&
+      data[key] !== undefined &&
+      String(data[key]).trim() !== ""
+    ) {
+      return data[key];
+    }
   }
 
+  const keys = Object.keys(data);
 
-  // =========================
-  // 顯示空間詳細資訊與照片
-  // =========================
-
-  async function showDetails(space) {
-
-    document.getElementById("modalTitle").textContent =
-      space.code;
-
-    const details = document.getElementById("modalDetails");
-    details.replaceChildren();
-
-    const rows = [
-      ["空間編號", space.code],
-      ["空間名稱", space.name],
-      ["建築物", "管理學院"],
-      ["所在樓層", space.floor],
-      ["空間類型", space.type],
-      [
-        "容納人數",
-        space.capacity === null
-          ? "未標示"
-          : space.capacity + " 人"
-      ]
-    ];
-
-    rows.forEach(([label, value]) => {
-
-      const row = document.createElement("div");
-      row.className = "detail-row";
-
-      const strong = document.createElement("strong");
-      strong.textContent = label;
-
-      row.append(
-        strong,
-        document.createTextNode(value)
-      );
-
-      details.appendChild(row);
-
-    });
-
-    const photoArea = document.getElementById("photoArea");
-
-    photoArea.innerHTML =
-      '<div class="photo-message">載入照片中...</div>';
-
-    photoScale = 1;
-    photoX = 0;
-    photoY = 0;
-    isDragging = false;
-
-    document.getElementById("detailModal")
-      .classList.add("show");
-
-    const path = await findImage(space.code);
-
-    // 避免快速切換教室時，舊照片覆蓋新照片
+  for (const candidate of candidates) {
+    const foundKey = keys.find(
+      key => key.toLowerCase() === candidate.toLowerCase()
+    );
 
     if (
-      document.getElementById("modalTitle").textContent
-      !== space.code
+      foundKey &&
+      data[foundKey] !== null &&
+      data[foundKey] !== undefined &&
+      String(data[foundKey]).trim() !== ""
+    ) {
+      return data[foundKey];
+    }
+  }
+
+  return null;
+}
+
+// =========================
+// 樓層標準化
+// =========================
+
+function normalizeFloor(value) {
+  if (value === null || value === undefined) {
+    return "";
+  }
+
+  const text = String(value).trim().toUpperCase();
+
+  if (
+    text.includes("B1") ||
+    text.includes("地下") ||
+    text === "-1"
+  ) {
+    return "B1";
+  }
+
+  if (
+    text === "1" || text === "1F" ||
+    text.includes("一樓") || text.includes("一層") ||
+    text.includes("1樓") || text.includes("1層")
+  ) {
+    return "1F";
+  }
+
+  if (
+    text === "2" || text === "2F" ||
+    text.includes("二樓") || text.includes("二層") ||
+    text.includes("2樓") || text.includes("2層")
+  ) {
+    return "2F";
+  }
+
+  if (
+    text === "3" || text === "3F" ||
+    text.includes("三樓") || text.includes("三層") ||
+    text.includes("3樓") || text.includes("3層")
+  ) {
+    return "3F";
+  }
+
+  if (
+    text === "4" || text === "4F" ||
+    text.includes("四樓") || text.includes("四層") ||
+    text.includes("4樓") || text.includes("4層")
+  ) {
+    return "4F";
+  }
+
+  return "";
+}
+
+// =========================
+// 資料標準化
+// =========================
+
+function normalizeSpace(data) {
+  const code = getField(data, [
+    "space_code", "room_code", "space_number", "room_number",
+    "room_no", "space_no", "classroom_code", "classroom_number",
+    "code", "room_id", "space_id", "空間編號", "教室編號", "教室代碼"
+  ]);
+
+  const name = getField(data, [
+    "space_name", "room_name", "name", "空間名稱", "教室名稱"
+  ]);
+
+  const floorValue = getField(data, [
+    "floor", "floor_name", "building_floor", "樓層", "所在樓層"
+  ]);
+
+  const capacityValue = getField(data, [
+    "capacity", "max_capacity", "people_capacity",
+    "seats", "人數", "容納人數"
+  ]);
+
+  const typeValue = getField(data, [
+    "space_type", "room_type", "type", "category",
+    "空間類型", "教室類型"
+  ]);
+
+  const spaceCode = code === null ? "" : String(code).trim();
+
+  let normalizedFloor = normalizeFloor(floorValue);
+
+  // 資料庫未提供可辨識樓層時，才嘗試從教室編號判斷
+  if (!normalizedFloor && spaceCode) {
+    const roomCode = spaceCode.toUpperCase();
+
+    if (/B1/.test(roomCode)) {
+      normalizedFloor = "B1";
+    } else {
+      const match = roomCode.match(/(?:管)?([1-4])\d{2,}/);
+
+      if (match) {
+        normalizedFloor = match[1] + "F";
+      }
+    }
+  }
+
+  const capacity =
+    capacityValue === null || String(capacityValue).trim() === ""
+      ? null
+      : Number(capacityValue);
+
+  return {
+    ...data,
+    code: spaceCode,
+    name: name === null ? "未命名空間" : String(name).trim(),
+    floor: normalizedFloor || "樓層未標示",
+    type: typeValue === null ? "其他空間" : String(typeValue).trim(),
+    capacity:
+      Number.isFinite(capacity) && capacity >= 0
+        ? capacity
+        : null
+  };
+}
+
+// =========================
+// 自動尋找空間照片
+// =========================
+
+function findImage(code) {
+  if (photoCache.has(code)) {
+    return photoCache.get(code);
+  }
+
+  const promise = new Promise(resolve => {
+    let index = 0;
+
+    function tryNext() {
+      if (index >= imageExtensions.length) {
+        resolve(null);
+        return;
+      }
+
+      const path =
+        "images/spaces/" + code + imageExtensions[index++];
+
+      const testImage = new Image();
+
+      testImage.onload = () => resolve(path);
+      testImage.onerror = tryNext;
+      testImage.src = path;
+    }
+
+    tryNext();
+  });
+
+  photoCache.set(code, promise);
+  return promise;
+}
+
+// =========================
+// 從 PostgreSQL API 載入空間
+// =========================
+
+async function loadSpaces() {
+  spaceList.replaceChildren();
+
+  const loading = document.createElement("div");
+  loading.className = "empty";
+  loading.textContent = "正在從資料庫載入空間資料...";
+  spaceList.appendChild(loading);
+
+  document.getElementById("resultCount").textContent =
+    "正在載入資料...";
+
+  try {
+    const response = await fetch(`${API_BASE}/spaces`, {
+      method: "GET",
+      credentials: "include",
+      headers: {
+        "Accept": "application/json"
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        `讀取空間資料失敗，HTTP ${response.status}`
+      );
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data)) {
+      throw new Error("API 回傳資料格式錯誤，預期應為陣列");
+    }
+
+    // 不因為樓層無法辨識，就排除該筆空間資料
+    spaces = data
+      .map(normalizeSpace)
+      .filter(space => space.code);
+
+    updateTypeOptions();
+    renderSpaces();
+
+  } catch (error) {
+    console.error("載入空間資料失敗：", error);
+
+    spaceList.replaceChildren();
+
+    const errorBox = document.createElement("div");
+    errorBox.className = "empty";
+    errorBox.textContent =
+      "無法載入空間資料：" + error.message +
+      "。請確認後端伺服器與 PostgreSQL 連線正常。";
+
+    spaceList.appendChild(errorBox);
+
+    document.getElementById("resultCount").textContent =
+      "資料載入失敗";
+  }
+}
+
+// =========================
+// 動態更新空間類型
+// =========================
+
+function updateTypeOptions() {
+  const currentValue = typeFilter.value;
+
+  typeFilter.replaceChildren();
+
+  const defaultOption = document.createElement("option");
+  defaultOption.value = "";
+  defaultOption.textContent = "全部空間類型";
+  typeFilter.appendChild(defaultOption);
+
+  const types = [
+    ...new Set(
+      spaces.map(space => space.type).filter(Boolean)
+    )
+  ].sort((a, b) => a.localeCompare(b, "zh-Hant"));
+
+  types.forEach(type => {
+    const option = document.createElement("option");
+    option.value = type;
+    option.textContent = type;
+    typeFilter.appendChild(option);
+  });
+
+  if (types.includes(currentValue)) {
+    typeFilter.value = currentValue;
+  }
+}
+
+// =========================
+// 搜尋與篩選
+// =========================
+
+function getFilteredSpaces() {
+  const keyword = searchInput.value.trim().toLowerCase();
+  const floor = floorFilter.value;
+  const type = typeFilter.value;
+  const minCapacity = Number(capacityFilter.value);
+
+  return spaces.filter(space => {
+    const matchesKeyword =
+      space.code.toLowerCase().includes(keyword) ||
+      space.name.toLowerCase().includes(keyword);
+
+    const matchesFloor =
+      !floor || space.floor === floor;
+
+    const matchesType =
+      !type || space.type === type;
+
+    const matchesCapacity =
+      minCapacity === 0 ||
+      (
+        space.capacity !== null &&
+        space.capacity >= minCapacity
+      );
+
+    return (
+      matchesKeyword &&
+      matchesFloor &&
+      matchesType &&
+      matchesCapacity
+    );
+  });
+}
+
+// =========================
+// 顯示樓層平面圖
+// =========================
+
+function renderFloorPlan() {
+  const plan = floorPlans[selectedPlanFloor];
+  if (!plan) return;
+
+  floorPlanImage.src = plan.image;
+  floorPlanImage.alt =
+    "管理學院" + selectedPlanFloor + "樓平面圖";
+
+  floorMarkers.replaceChildren();
+
+  const filteredCodes = new Set(
+    getFilteredSpaces().map(space => space.code)
+  );
+
+  Object.entries(plan.rooms).forEach(([code, position]) => {
+    if (!filteredCodes.has(code)) return;
+
+    const space = spaces.find(item => item.code === code);
+    if (!space) return;
+
+    const marker = document.createElement("button");
+
+    marker.type = "button";
+    marker.className = "room-marker";
+    marker.textContent = code;
+
+    marker.title =
+      space.name + "，" +
+      (
+        space.capacity === null
+          ? "人數未標示"
+          : space.capacity + " 人"
+      );
+
+    marker.setAttribute(
+      "aria-label",
+      "查看" + code + " " + space.name
+    );
+
+    marker.style.left = position.x + "%";
+    marker.style.top = position.y + "%";
+
+    marker.addEventListener("click", () => {
+      showDetails(space);
+    });
+
+    floorMarkers.appendChild(marker);
+  });
+
+  document.querySelectorAll(".floor-tab").forEach(button => {
+    const active = button.dataset.floor === selectedPlanFloor;
+
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+}
+
+// =========================
+// 建立空間卡片
+// =========================
+
+function createSpaceCard(space) {
+  const card = document.createElement("div");
+
+  card.className = "space-card";
+  card.dataset.code = space.code;
+  card.setAttribute("role", "button");
+  card.setAttribute("tabindex", "0");
+  card.setAttribute(
+    "aria-label",
+    "查看" + space.code + " " + space.name
+  );
+
+  const placeholder = document.createElement("div");
+  placeholder.className = "card-photo-placeholder";
+  placeholder.dataset.photoCode = space.code;
+  placeholder.textContent = "載入照片中...";
+
+  const info = document.createElement("div");
+  info.className = "card-info";
+
+  const code = document.createElement("div");
+  code.className = "room-code";
+  code.textContent = space.code;
+
+  const name = document.createElement("div");
+  name.className = "room-name";
+  name.textContent = space.name;
+
+  const tags = document.createElement("div");
+  tags.className = "tags";
+
+  const floorTag = document.createElement("span");
+  floorTag.className = "tag";
+  floorTag.textContent = space.floor;
+
+  const typeTag = document.createElement("span");
+  typeTag.className = "tag";
+  typeTag.textContent = space.type;
+
+  const capacityTag = document.createElement("span");
+  capacityTag.className = "tag";
+  capacityTag.textContent =
+    space.capacity === null
+      ? "人數未標示"
+      : space.capacity + " 人";
+
+  tags.append(floorTag, typeTag, capacityTag);
+  info.append(code, name, tags);
+  card.append(placeholder, info);
+
+  card.addEventListener("click", () => {
+    showDetails(space);
+  });
+
+  card.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      showDetails(space);
+    }
+  });
+
+  loadCardPhoto(space, placeholder);
+
+  return card;
+}
+
+// =========================
+// 載入卡片照片
+// =========================
+
+async function loadCardPhoto(space, placeholder) {
+  const path = await findImage(space.code);
+
+  if (!placeholder.isConnected) return;
+
+  if (!path) {
+    placeholder.textContent = "尚無照片";
+    return;
+  }
+
+  const img = document.createElement("img");
+  img.src = path;
+  img.alt = space.code + " 空間照片";
+  img.className = "card-photo";
+
+  placeholder.replaceWith(img);
+}
+
+// =========================
+// 顯示空間卡片
+// =========================
+
+function renderSpaces() {
+  const filteredSpaces = getFilteredSpaces();
+
+  document.getElementById("resultCount").textContent =
+    `共 ${filteredSpaces.length} 筆空間`;
+
+  spaceList.replaceChildren();
+
+  if (filteredSpaces.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent =
+      "找不到符合條件的空間，請調整搜尋條件。";
+
+    spaceList.appendChild(empty);
+  } else {
+    filteredSpaces.forEach(space => {
+      spaceList.appendChild(createSpaceCard(space));
+    });
+  }
+
+  renderFloorPlan();
+}
+
+// =========================
+// 照片縮放與拖曳
+// =========================
+
+function updatePhotoTransform(img) {
+  img.style.transform =
+    `translate(${photoX}px, ${photoY}px) scale(${photoScale})`;
+}
+
+function resetPhoto() {
+  photoScale = 1;
+  photoX = 0;
+  photoY = 0;
+  isDragging = false;
+
+  const img = photoArea.querySelector(".room-photo");
+
+  if (img) {
+    updatePhotoTransform(img);
+  }
+}
+
+// =========================
+// 顯示空間詳細資訊
+// =========================
+
+async function showDetails(space) {
+  const requestId = ++photoRequestId;
+
+  modalTitle.textContent = space.code;
+  modalDetails.replaceChildren();
+
+  const knownFields = new Set([
+    "code", "space_code", "room_code", "space_number",
+    "room_number", "room_no", "space_no", "room_id", "space_id",
+    "name", "space_name", "room_name",
+    "floor", "floor_name", "building_floor",
+    "capacity", "max_capacity", "people_capacity", "seats",
+    "space_type", "room_type", "type", "category",
+    "空間編號", "教室編號", "空間名稱", "教室名稱",
+    "樓層", "所在樓層", "人數", "容納人數",
+    "空間類型", "教室類型"
+  ]);
+
+  const rows = [
+    ["空間編號", space.code],
+    ["空間名稱", space.name],
+    ["建築物", "管理學院"],
+    ["所在樓層", space.floor],
+    ["空間類型", space.type],
+    [
+      "容納人數",
+      space.capacity === null
+        ? "未標示"
+        : space.capacity + " 人"
+    ]
+  ];
+
+  rows.forEach(([label, value]) => {
+    const row = document.createElement("div");
+    row.className = "detail-row";
+
+    const strong = document.createElement("strong");
+    strong.textContent = label;
+
+    row.append(
+      strong,
+      document.createTextNode(String(value))
+    );
+
+    modalDetails.appendChild(row);
+  });
+
+  // 顯示資料庫中的其他欄位
+  Object.entries(space).forEach(([key, value]) => {
+    if (knownFields.has(key.toLowerCase())) return;
+
+    if (
+      value === null ||
+      value === undefined ||
+      typeof value === "object"
     ) {
       return;
     }
 
-    // 沒有照片時顯示提示
+    const row = document.createElement("div");
+    row.className = "detail-row";
 
-    if (!path) {
+    const strong = document.createElement("strong");
+    strong.textContent = key;
 
-      const message = document.createElement("div");
-      message.className = "photo-message";
-      message.textContent = "此空間目前尚無照片。";
+    row.append(
+      strong,
+      document.createTextNode(String(value))
+    );
 
-      photoArea.replaceChildren(message);
-      return;
+    modalDetails.appendChild(row);
+  });
 
-    }
+  photoArea.replaceChildren();
 
-    const img = document.createElement("img");
+  const loading = document.createElement("div");
+  loading.className = "photo-message";
+  loading.textContent = "載入照片中...";
+  photoArea.appendChild(loading);
 
-    img.src = path;
-    img.alt = space.code + " 空間照片";
-    img.className = "room-photo";
+  photoScale = 1;
+  photoX = 0;
+  photoY = 0;
+  isDragging = false;
 
-    photoArea.replaceChildren(img);
+  detailModal.classList.add("show");
 
+  const path = await findImage(space.code);
 
-    // 按住滑鼠開始拖曳
+  if (requestId !== photoRequestId) return;
+  if (!detailModal.classList.contains("show")) return;
 
-    img.addEventListener("pointerdown", event => {
-
-      if (event.button !== 0) return;
-
-      isDragging = true;
-
-      startX = event.clientX - photoX;
-      startY = event.clientY - photoY;
-
-      img.setPointerCapture(event.pointerId);
-
-    });
-
-
-    // 拖曳照片
-
-    img.addEventListener("pointermove", event => {
-
-      if (!isDragging) return;
-
-      photoX = event.clientX - startX;
-      photoY = event.clientY - startY;
-
-      updatePhotoTransform(img);
-
-    });
-
-
-    // 結束拖曳
-
-    img.addEventListener("pointerup", () => {
-      isDragging = false;
-    });
-
-    img.addEventListener("pointercancel", () => {
-      isDragging = false;
-    });
-
-    img.addEventListener("lostpointercapture", () => {
-      isDragging = false;
-    });
-
-
-    // 初始照片位置
-
-    updatePhotoTransform(img);
-
+  if (!path) {
+    const message = document.createElement("div");
+    message.className = "photo-message";
+    message.textContent = "此空間目前尚無照片。";
+    photoArea.replaceChildren(message);
+    return;
   }
 
+  const img = document.createElement("img");
+  img.src = path;
+  img.alt = space.code + " 空間照片";
+  img.className = "room-photo";
 
-  // =========================
-  // 放大按鈕
-  // =========================
+  photoArea.replaceChildren(img);
 
-  document.getElementById("zoomIn").addEventListener("click", () => {
+  img.addEventListener("pointerdown", event => {
+    if (event.button !== 0) return;
 
-    const img = document.querySelector("#photoArea .room-photo");
+    isDragging = true;
+    startX = event.clientX - photoX;
+    startY = event.clientY - photoY;
 
-    if (!img) return;
-
-    photoScale = Math.min(photoScale + 0.25, 3);
-
-    updatePhotoTransform(img);
-
+    img.setPointerCapture(event.pointerId);
   });
 
+  img.addEventListener("pointermove", event => {
+    if (!isDragging) return;
 
-  // =========================
-  // 縮小按鈕
-  // =========================
-
-  document.getElementById("zoomOut").addEventListener("click", () => {
-
-    const img = document.querySelector("#photoArea .room-photo");
-
-    if (!img) return;
-
-    photoScale = Math.max(photoScale - 0.25, 0.5);
+    photoX = event.clientX - startX;
+    photoY = event.clientY - startY;
 
     updatePhotoTransform(img);
-
   });
 
-
-  // =========================
-  // 滑鼠滾輪縮放
-  // =========================
-
-  document.getElementById("photoArea")
-    .addEventListener("wheel", event => {
-
-      const img = document.querySelector("#photoArea .room-photo");
-
-      if (!img) return;
-
-      event.preventDefault();
-
-      if (event.deltaY < 0) {
-
-        // 滾輪向上：放大
-
-        photoScale = Math.min(photoScale + 0.15, 3);
-
-      } else {
-
-        // 滾輪向下：縮小
-
-        photoScale = Math.max(photoScale - 0.15, 0.5);
-
-      }
-
-      updatePhotoTransform(img);
-
-    }, { passive: false });
-
-
-  // =========================
-  // 還原照片
-  // =========================
-
-  document.getElementById("resetPhoto")
-    .addEventListener("click", resetPhoto);
-
-
-  // =========================
-  // 關閉詳細資訊
-  // =========================
-
-  function closeModal() {
-
-    document.getElementById("detailModal")
-      .classList.remove("show");
-
+  img.addEventListener("pointerup", () => {
     isDragging = false;
-
-  }
-
-
-  // =========================
-  // 樓層按鈕事件
-  // =========================
-
-  document.querySelectorAll(".floor-tab").forEach(button => {
-
-    button.addEventListener("click", () => {
-
-      selectedPlanFloor = button.dataset.floor;
-
-      floorFilter.value = selectedPlanFloor;
-
-      renderSpaces();
-
-      document.getElementById("floorPlanHeading")
-        .scrollIntoView({
-          behavior: "smooth",
-          block: "start"
-        });
-
-    });
-
   });
 
+  img.addEventListener("pointercancel", () => {
+    isDragging = false;
+  });
 
-  // =========================
-  // 搜尋與篩選事件
-  // =========================
+  img.addEventListener("lostpointercapture", () => {
+    isDragging = false;
+  });
 
-  searchInput.addEventListener("input", renderSpaces);
+  updatePhotoTransform(img);
+}
 
+// =========================
+// 放大照片
+// =========================
 
-  floorFilter.addEventListener("change", () => {
+zoomInButton.addEventListener("click", () => {
+  const img = photoArea.querySelector(".room-photo");
+  if (!img) return;
 
-    if (floorFilter.value) {
-      selectedPlanFloor = floorFilter.value;
-    }
+  photoScale = Math.min(photoScale + 0.25, 3);
+  updatePhotoTransform(img);
+});
+
+// =========================
+// 縮小照片
+// =========================
+
+zoomOutButton.addEventListener("click", () => {
+  const img = photoArea.querySelector(".room-photo");
+  if (!img) return;
+
+  photoScale = Math.max(photoScale - 0.25, 0.5);
+  updatePhotoTransform(img);
+});
+
+// =========================
+// 滑鼠滾輪縮放
+// =========================
+
+photoArea.addEventListener("wheel", event => {
+  const img = photoArea.querySelector(".room-photo");
+  if (!img) return;
+
+  event.preventDefault();
+
+  if (event.deltaY < 0) {
+    photoScale = Math.min(photoScale + 0.15, 3);
+  } else {
+    photoScale = Math.max(photoScale - 0.15, 0.5);
+  }
+
+  updatePhotoTransform(img);
+}, { passive: false });
+
+// =========================
+// 還原照片
+// =========================
+
+resetPhotoButton.addEventListener("click", resetPhoto);
+
+// =========================
+// 關閉詳細資訊
+// =========================
+
+function closeModal() {
+  detailModal.classList.remove("show");
+  photoRequestId++;
+  isDragging = false;
+}
+
+closeModalButton.addEventListener("click", closeModal);
+
+detailModal.addEventListener("click", event => {
+  if (event.target === detailModal) {
+    closeModal();
+  }
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    closeModal();
+  }
+});
+
+// =========================
+// 樓層按鈕
+// =========================
+
+document.querySelectorAll(".floor-tab").forEach(button => {
+  button.addEventListener("click", () => {
+    selectedPlanFloor = button.dataset.floor;
+    floorFilter.value = selectedPlanFloor;
 
     renderSpaces();
 
-  });
-
-
-  typeFilter.addEventListener("change", renderSpaces);
-
-  capacityFilter.addEventListener("change", renderSpaces);
-
-
-  // =========================
-  // Modal 事件
-  // =========================
-
-  document.getElementById("closeModal")
-    .addEventListener("click", closeModal);
-
-
-  document.getElementById("detailModal")
-    .addEventListener("click", event => {
-
-      if (event.target.id === "detailModal") {
-        closeModal();
-      }
-
+    floorPlanHeading.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
     });
-
-
-  document.addEventListener("keydown", event => {
-
-    if (event.key === "Escape") {
-      closeModal();
-    }
-
   });
+});
 
+// =========================
+// 搜尋與篩選事件
+// =========================
 
-  // =========================
-  // 初始化
-  // =========================
+searchInput.addEventListener("input", renderSpaces);
+
+floorFilter.addEventListener("change", () => {
+  if (floorFilter.value) {
+    selectedPlanFloor = floorFilter.value;
+  }
 
   renderSpaces();
+});
+
+typeFilter.addEventListener("change", renderSpaces);
+capacityFilter.addEventListener("change", renderSpaces);
+
+// =========================
+// 初始化
+// =========================
+
+loadSpaces();
 
 </script>
 
