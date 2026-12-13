@@ -316,3 +316,40 @@ th {
         align-items: flex-start;
     }
 }
+/* ===== 借用取消流程樣式 ===== */
+
+/* 取消審核中 */
+.badge-cancel_requested {
+    background-color: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffe08a;
+}
+
+/* 使用者取消申請按鈕 */
+.danger-btn {
+    background-color: #c62828;
+    color: white;
+}
+
+.danger-btn:hover {
+    background-color: #a51f1f;
+}
+
+/* 管理員操作按鈕間距 */
+.approve-button,
+.reject-button {
+    margin: 3px;
+}
+
+/* 按鈕互動效果 */
+.danger-btn,
+.approve-button,
+.reject-button {
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.danger-btn:hover,
+.approve-button:hover,
+.reject-button:hover {
+    transform: translateY(-1px);
+}

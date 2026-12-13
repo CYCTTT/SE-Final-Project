@@ -656,6 +656,7 @@ def get_my_requests(
 
 
 @router.patch("/requests/{request_id}/cancel")
+
 def cancel_my_request(
     request_id: int,
     user: dict = Depends(get_current_user),
@@ -665,7 +666,10 @@ def cancel_my_request(
             cur.execute(
                 """
                 UPDATE borrow_requests
-                SET status = 'cancelled',
+                SET status = CASE
+                    WHEN status = 'pending' THEN 'cancelled'
+                    WHEN status = 'approved' THEN 'cancel_requested'
+                END,
                     updated_at = NOW()
                 WHERE id = %s
                   AND user_id = %s
@@ -679,11 +683,16 @@ def cancel_my_request(
     if not updated:
         raise HTTPException(
             status_code=404,
-            detail="找不到可取消的借用紀錄（僅本人且為審核中或已核准的申請可取消）",
+            detail="找不到可取消的借用紀錄，或此申請已提出取消需求",
         )
 
+    if updated[1] == "cancelled":
+        message = "已取消借用申請"
+    else:
+        message = "已提出取消需求，等待管理員審核"
+
     return {
-        "message": "已取消借用申請",
+        "message": message,
         "request_id": updated[0],
         "status": updated[1],
     }

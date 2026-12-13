@@ -3,6 +3,7 @@
 const STATUS_LABELS = {
     pending: "審核中",
     approved: "已核准",
+    cancel_requested: "取消審核中",
     rejected: "已駁回",
     cancelled: "已取消",
     returned: "已歸還"
@@ -343,12 +344,20 @@ async function loadMyRequests() {
             noteTd.textContent = req.admin_note || "—";
 
             const actionTd = document.createElement("td");
+
             if (req.status === "pending" || req.status === "approved") {
                 const cancelBtn = document.createElement("button");
                 cancelBtn.type = "button";
                 cancelBtn.className = "danger-btn";
-                cancelBtn.textContent = "取消申請";
-                cancelBtn.addEventListener("click", () => cancelRequest(req.id));
+
+                cancelBtn.textContent = req.status === "pending"
+                    ? "取消申請"
+                    : "申請取消";
+
+                cancelBtn.addEventListener("click", () => {
+                    cancelRequest(req.id, req.status);
+                });
+
                 actionTd.appendChild(cancelBtn);
             } else {
                 actionTd.textContent = "—";
@@ -362,8 +371,12 @@ async function loadMyRequests() {
     }
 }
 
-async function cancelRequest(requestId) {
-    if (!confirm(`確定要取消編號 #${requestId} 的借用申請嗎？`)) {
+async function cancelRequest(requestId, status) {
+    const confirmMessage = status === "pending"
+        ? `確定要直接取消編號 #${requestId} 的借用申請嗎？`
+        : `編號 #${requestId} 已核准，送出後會進入管理員取消審核，確定要繼續嗎？`;
+
+    if (!confirm(confirmMessage)) {
         return;
     }
 
@@ -372,12 +385,19 @@ async function cancelRequest(requestId) {
             method: "PATCH",
             credentials: "include"
         });
+
         const data = await response.json();
+
         if (!response.ok) {
-            throw new Error(data.detail || "取消失敗");
+            throw new Error(data.detail || "操作失敗");
         }
-        alert("已成功取消該筆借用申請。");
-        await Promise.all([loadMyRequests(), checkSlotAvailability()]);
+
+        alert(data.message);
+
+        await Promise.all([
+            loadMyRequests(),
+            checkSlotAvailability()
+        ]);
     } catch (error) {
         alert(error.message);
     }

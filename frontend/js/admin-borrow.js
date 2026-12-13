@@ -3,6 +3,7 @@
 const STATUS_LABELS = {
     pending: "待審核",
     approved: "已核准",
+    cancel_requested: "取消審核中",
     rejected: "已駁回",
     cancelled: "已取消",
     returned: "已歸還",
@@ -115,6 +116,24 @@ async function loadRequests() {
                 rejectBtn.addEventListener("click", () => handleReview(req.id, "reject"));
 
                 actionTd.append(approveBtn, rejectBtn);
+            } else if (req.status === "cancel_requested") {
+                const approveCancelBtn = document.createElement("button");
+                approveCancelBtn.type = "button";
+                approveCancelBtn.className = "approve-button";
+                approveCancelBtn.textContent = "同意取消";
+                approveCancelBtn.addEventListener("click", () => {
+                    handleReview(req.id, "cancel-approve");
+                });
+
+                const rejectCancelBtn = document.createElement("button");
+                rejectCancelBtn.type = "button";
+                rejectCancelBtn.className = "reject-button";
+                rejectCancelBtn.textContent = "拒絕取消";
+                rejectCancelBtn.addEventListener("click", () => {
+                    handleReview(req.id, "cancel-reject");
+                });
+
+                actionTd.append(approveCancelBtn, rejectCancelBtn);
             } else if (req.status === "approved") {
                 const returnBtn = document.createElement("button");
                 returnBtn.type = "button";
@@ -138,7 +157,9 @@ async function handleReview(requestId, action) {
     const labelMap = {
         approve: "核准",
         reject: "駁回",
-        return: "登記歸還"
+        return: "登記歸還",
+        "cancel-approve": "同意取消",
+        "cancel-reject": "拒絕取消"
     };
     const actionLabel = labelMap[action];
     const note = prompt(`確定要「${actionLabel}」申請 #${requestId} 嗎？\n可輸入審核/歸還備註（可留白）：`, "");
