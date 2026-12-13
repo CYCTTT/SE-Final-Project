@@ -513,7 +513,7 @@
 </header>
 
 <nav>
-  <a href="/frontend/index.html">返回首頁</a>
+  <a href="/frontend/login.html" id="backHomeLink">返回首頁</a>
 </nav>
 
 <main>
@@ -650,6 +650,49 @@
 
 <script>
 "use strict";
+
+// =========================
+// 根據登入身分設定返回首頁
+// =========================
+
+async function setupBackHomeLink() {
+  const backHomeLink = document.getElementById("backHomeLink");
+
+  if (!backHomeLink) return;
+
+  // 預設返回登入頁，避免尚未取得身分時連結失效
+  backHomeLink.href = "/frontend/login.html";
+
+  try {
+    const response = await fetch("/auth/me", {
+      method: "GET",
+      credentials: "include",
+      headers: {
+        "Accept": "application/json"
+      }
+    });
+
+    if (!response.ok) {
+      return;
+    }
+
+    const user = await response.json();
+
+    if (user.role === "admin") {
+      backHomeLink.href = "/frontend/admin.html";
+    } else if (user.role === "user") {
+      backHomeLink.href = "/frontend/user.html";
+    } else {
+      backHomeLink.href = "/frontend/login.html";
+    }
+
+  } catch (error) {
+    console.error("取得登入者身分失敗：", error);
+    backHomeLink.href = "/frontend/login.html";
+  }
+}
+
+setupBackHomeLink();
 
 // =========================
 // API 設定
