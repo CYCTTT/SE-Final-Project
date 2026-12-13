@@ -11,6 +11,7 @@ registerForm.addEventListener("submit", async function (event) {
     const full_name = document.getElementById("full_name").value.trim();
     const student_id = document.getElementById("student_id").value.trim();
     const password = document.getElementById("password").value;
+    const role = document.getElementById("role").value;
     const confirmPassword = document.getElementById("confirmPassword").value;
 
     // 檢查兩次密碼是否一致
@@ -37,7 +38,8 @@ registerForm.addEventListener("submit", async function (event) {
                     username: username,
                     full_name: full_name,
                     student_id: student_id,
-                    password: password
+                    password: password,
+                    role: role
                 })
             }
         );

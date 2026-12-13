@@ -35,14 +35,20 @@
                 required
             >
 
-            <label for="student_id">學號</label>
+            <label for="student_id">學號／教職員編號</label>
             <input
                 type="text"
                 id="student_id"
-                placeholder="請輸入學號"
+                placeholder="學生請輸入學號，教師請輸入教職員編號"
                 maxlength="20"
                 required
             >
+            
+            <label for="role">帳號身分</label>
+            <select id="role" required>
+                <option value="user" selected>學生</option>
+                <option value="teacher">教師</option>
+            </select>
 
             <label for="password">密碼</label>
             <input

@@ -122,3 +122,28 @@ button:disabled {
         align-items: center;
     }
 }
+/* 帳號身分選擇 */
+#role {
+    width: 100%;
+    padding: 11px 11px;
+    margin-top: 6px;
+    margin-bottom: 16px;
+
+    font-size: 16px;
+    font-family: inherit;
+    color: #333;
+
+    background-color: #fff;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+/* 點選時的效果 */
+#role:focus {
+    border-color: #4a90e2;
+    box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.15);
+}

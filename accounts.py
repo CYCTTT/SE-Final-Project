@@ -3,6 +3,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 from pwdlib import PasswordHash
 import psycopg
+from typing import Literal
 
 from database import get_connection
 
@@ -24,6 +25,7 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=8, max_length=128)
     full_name: str = Field(min_length=1, max_length=100)
     student_id: str = Field(min_length=1, max_length=20)
+    role: Literal["user", "teacher"]
 
 
 # -------------------------
@@ -43,6 +45,7 @@ def register(data: RegisterRequest):
     username = data.username.strip().lower()
     full_name = data.full_name.strip()
     student_id = data.student_id.strip()
+    role = data.role
 
     if not username or not full_name or not student_id:
         raise HTTPException(
@@ -58,15 +61,16 @@ def register(data: RegisterRequest):
                 cur.execute(
                     """
                     INSERT INTO users
-                    (username, password_hash, full_name, student_id)
-                    VALUES (%s, %s, %s, %s)
+                    (username, password_hash, full_name, student_id, role)
+                    VALUES (%s, %s, %s, %s, %s)
                     RETURNING id, status;
                     """,
                     (
                         username,
                         hashed_password,
                         full_name,
-                        student_id
+                        student_id,
+                        role
                     )
                 )
 
@@ -275,6 +279,7 @@ def get_pending_users(request: Request):
                     username,
                     full_name,
                     student_id,
+                    role,
                     created_at
                 FROM users
                 WHERE status = 'pending'
@@ -290,7 +295,8 @@ def get_pending_users(request: Request):
             "username": user[1],
             "full_name": user[2],
             "student_id": user[3],
-            "created_at": user[4]
+            "role": user[4],
+            "created_at": user[5]
         }
         for user in users
     ]

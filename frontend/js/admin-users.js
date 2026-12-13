@@ -60,6 +60,10 @@ async function loadPendingUsers() {
             const studentIdCell = document.createElement("td");
             studentIdCell.textContent = user.student_id;
 
+            // 身分
+            const roleCell = document.createElement("td");
+            roleCell.textContent = user.role === "teacher" ? "教師" : "學生";
+
             // 申請時間
             const dateCell = document.createElement("td");
             dateCell.textContent = user.created_at
@@ -89,6 +93,7 @@ async function loadPendingUsers() {
                 usernameCell,
                 nameCell,
                 studentIdCell,
+                roleCell,
                 dateCell,
                 actionCell
             );
