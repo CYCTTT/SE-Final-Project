@@ -1,9 +1,13 @@
 
-// API_URL 由 js/common.js 提供
-const API_BASE = API_URL;
+// 使用 FastAPI 同源網址；若使用 Live Server，則連接 8000 port
+const API_BASE =
+    location.port === "5500"
+        ? "http://127.0.0.1:8000"
+        : "";
 
 let spaces = [];
 let fieldNames = [];
+let fieldDefinitions = [];
 let primaryKey = null;
 let editingId = null;
 
@@ -36,7 +40,7 @@ async function apiRequest(path, options = {}) {
         ...options,
         credentials: "include",
         headers: {
-            "Content-Type": "application/json",
+            ...(options.body ? { "Content-Type": "application/json" } : {}),
             ...options.headers
         }
     });
@@ -45,7 +49,7 @@ async function apiRequest(path, options = {}) {
 
     if (!response.ok) {
         throw new Error(
-            result.detail || `請求失敗：${response.status}`
+            result.detail || result.message || `請求失敗：${response.status}`
         );
     }
 
@@ -68,27 +72,35 @@ function showMessage(text, type = "success") {
 
 
 // -------------------------
-// 判斷主鍵欄位
+// 欄位名稱
 // -------------------------
-function detectPrimaryKey(row) {
-    const candidates = [
-        "id",
-        "space_id",
-        "space_code",
-        "code",
-        "room_id",
-        "room_code"
-    ];
+function getFieldLabel(name) {
+    const labels = {
+        id: "資料編號",
+        space_id: "空間編號",
+        space_code: "教室代碼",
+        code: "教室代碼",
+        room_id: "教室編號",
+        room_code: "教室代碼",
+        name: "教室名稱",
+        room_name: "教室名稱",
+        floor: "樓層",
+        type: "空間類型",
+        capacity: "容納人數",
+        manager: "管理單位",
+        usage_notes: "使用備註",
+        description: "空間介紹",
+        location: "位置",
+        building: "大樓",
+        status: "狀態",
+        image: "照片",
+        image_url: "照片網址"
+    };
 
-    return candidates.find(key =>
-        Object.prototype.hasOwnProperty.call(row, key)
-    ) || Object.keys(row)[0];
+    return labels[name] || name;
 }
 
 
-// -------------------------
-// 判斷是否為系統時間欄位
-// -------------------------
 function isSystemField(name) {
     return [
         "created_at",
@@ -100,40 +112,33 @@ function isSystemField(name) {
 
 
 // -------------------------
-// 欄位顯示名稱
+// 管理員身分檢查
 // -------------------------
-function getFieldLabel(name) {
-    const labels = {
-        id: "資料編號",
-        space_id: "空間編號",
-        space_code: "教室代碼",
-        code: "教室代碼",
-        room_code: "教室代碼",
-        name: "教室名稱",
-        room_name: "教室名稱",
-        floor: "樓層",
-        type: "空間類型",
-        capacity: "容納人數",
-        manager: "管理單位",
-        usage_notes: "使用備註",
-        description: "空間介紹",
-        location: "位置"
-    };
+async function checkAdmin() {
+    const userData = await apiRequest("/auth/me");
 
-    return labels[name] || name;
+    const user = userData.user || userData;
+
+    if (user.role !== "admin") {
+        throw new Error("目前帳號不是管理員，無法使用此頁面。");
+    }
+
+    welcomeMessage.textContent =
+        `管理員：${user.username || user.email || "管理員"}`;
 }
 
 
 // -------------------------
-// 管理員身分檢查
+// 讀取資料表結構
 // -------------------------
-async function checkAdmin() {
-    const user = await requireAuth("admin");
-    if (!user) {
-        throw new Error("未授權或尚未登入管理員帳號");
-    }
+async function loadSchema() {
+    const schema = await apiRequest("/spaces/schema");
 
-    welcomeMessage.textContent = `管理員：${user.username}`;
+    primaryKey = schema.primary_key;
+
+    fieldDefinitions = schema.fields || [];
+
+    fieldNames = fieldDefinitions.map(field => field.name);
 }
 
 
@@ -146,25 +151,22 @@ async function loadSpaces() {
     emptyMessage.classList.add("hidden");
 
     try {
-        spaces = await apiRequest("/spaces");
+        await loadSchema();
 
-        if (!Array.isArray(spaces)) {
+        const result = await apiRequest("/spaces");
+
+        if (!Array.isArray(result)) {
             throw new Error("後端回傳的教室資料格式不正確");
         }
 
-        if (spaces.length > 0) {
-            fieldNames = Object.keys(spaces[0]);
-            primaryKey = detectPrimaryKey(spaces[0]);
-        } else {
-            fieldNames = [];
-            primaryKey = null;
-        }
+        spaces = result;
 
         renderTable();
         renderForm();
 
     } catch (error) {
         showMessage(error.message, "error");
+
     } finally {
         loadingMessage.classList.add("hidden");
     }
@@ -178,12 +180,9 @@ function renderTable() {
     spaceTableHead.innerHTML = "";
     spaceTableBody.innerHTML = "";
 
-    if (spaces.length === 0) {
-        emptyMessage.textContent =
-            "目前沒有教室資料，或無法從資料中判斷欄位。";
-
+    if (fieldNames.length === 0) {
+        emptyMessage.textContent = "無法取得 spaces 資料表欄位。";
         emptyMessage.classList.remove("hidden");
-        spaceTable.classList.add("hidden");
         return;
     }
 
@@ -228,6 +227,7 @@ function renderTable() {
         actionCell.className = "actions";
 
         const editButton = document.createElement("button");
+        editButton.type = "button";
         editButton.textContent = "編輯";
         editButton.className = "edit";
 
@@ -236,6 +236,7 @@ function renderTable() {
         });
 
         const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
         deleteButton.textContent = "刪除";
         deleteButton.className = "danger";
 
@@ -252,8 +253,14 @@ function renderTable() {
     spaceTable.classList.remove("hidden");
 
     if (filteredSpaces.length === 0) {
-        emptyMessage.textContent = "找不到符合條件的教室。";
+        emptyMessage.textContent =
+            spaces.length === 0
+                ? "目前沒有教室資料，可以直接新增。"
+                : "找不到符合條件的教室。";
+
         emptyMessage.classList.remove("hidden");
+    } else {
+        emptyMessage.classList.add("hidden");
     }
 }
 
@@ -264,50 +271,59 @@ function renderTable() {
 function renderForm(space = null) {
     formFields.innerHTML = "";
 
-    if (fieldNames.length === 0) {
+    if (fieldDefinitions.length === 0) {
         formDescription.textContent =
-            "目前無法取得資料表欄位。請先確認 spaces 資料表是否有資料。";
+            "目前無法取得資料表欄位，請確認 spaces 資料表。";
+
+        submitButton.disabled = true;
+        return;
+    }
+
+    const editableFields = fieldDefinitions.filter(field => {
+        if (field.name === primaryKey) return false;
+        if (isSystemField(field.name)) return false;
+        if (field.identity === "YES") return false;
+        if (field.generated !== "NEVER") return false;
+
+        return true;
+    });
+
+    if (editableFields.length === 0) {
+        formDescription.textContent = "目前沒有可編輯的欄位。";
         submitButton.disabled = true;
         return;
     }
 
     submitButton.disabled = false;
 
-    const sample = space || spaces[0];
-
-    const editableFields = fieldNames.filter(field => {
-        if (field === primaryKey) return false;
-        if (isSystemField(field)) return false;
-        return true;
-    });
-
     editableFields.forEach(field => {
         const wrapper = document.createElement("div");
         wrapper.className = "form-field";
 
         const label = document.createElement("label");
-        label.textContent = getFieldLabel(field);
+        label.textContent = getFieldLabel(field.name);
 
-        const currentValue = space
-            ? space[field]
-            : "";
-
-        const sampleValue = sample[field];
+        const currentValue = space ? space[field.name] : null;
+        const dataType = (field.data_type || "").toLowerCase();
 
         let input;
 
-        if (
-            typeof sampleValue === "boolean" ||
-            typeof currentValue === "boolean"
-        ) {
+        if (dataType === "boolean") {
             input = document.createElement("input");
             input.type = "checkbox";
-            input.checked = Boolean(currentValue);
+            input.checked = currentValue === true;
             input.dataset.type = "boolean";
 
         } else if (
-            typeof sampleValue === "number" ||
-            typeof currentValue === "number"
+            [
+                "smallint",
+                "integer",
+                "bigint",
+                "numeric",
+                "decimal",
+                "real",
+                "double precision"
+            ].includes(dataType)
         ) {
             input = document.createElement("input");
             input.type = "number";
@@ -316,8 +332,19 @@ function renderForm(space = null) {
             input.dataset.type = "number";
 
         } else if (
-            field.toLowerCase().includes("description") ||
-            field.toLowerCase().includes("notes")
+            dataType.includes("date") ||
+            dataType.includes("timestamp")
+        ) {
+            input = document.createElement("input");
+            input.type = "text";
+            input.placeholder = "請依資料庫格式輸入日期或時間";
+            input.value = currentValue ?? "";
+            input.dataset.type = "string";
+
+        } else if (
+            field.name.toLowerCase().includes("description") ||
+            field.name.toLowerCase().includes("notes") ||
+            field.name.toLowerCase().includes("remark")
         ) {
             input = document.createElement("textarea");
             input.value = currentValue ?? "";
@@ -330,7 +357,11 @@ function renderForm(space = null) {
             input.dataset.type = "string";
         }
 
-        input.name = field;
+        input.name = field.name;
+
+        if (field.nullable === false && dataType !== "boolean") {
+            input.required = true;
+        }
 
         wrapper.append(label, input);
         formFields.appendChild(wrapper);
@@ -340,12 +371,14 @@ function renderForm(space = null) {
         formTitle.textContent = "編輯教室";
         formDescription.textContent =
             `正在修改資料：${space[primaryKey]}`;
+
         submitButton.textContent = "儲存修改";
         cancelButton.classList.remove("hidden");
+
     } else {
         formTitle.textContent = "新增教室";
-        formDescription.textContent =
-            "請填寫新教室資料。";
+        formDescription.textContent = "請填寫新教室資料。";
+
         submitButton.textContent = "新增教室";
         cancelButton.classList.add("hidden");
     }
@@ -365,11 +398,10 @@ function getFormData() {
             data[input.name] = input.checked;
 
         } else if (input.dataset.type === "number") {
-            if (input.value.trim() !== "") {
-                data[input.name] = Number(input.value);
-            } else {
-                data[input.name] = null;
-            }
+            data[input.name] =
+                input.value.trim() === ""
+                    ? null
+                    : Number(input.value);
 
         } else {
             data[input.name] = input.value.trim();
@@ -384,6 +416,8 @@ function getFormData() {
 // 新增教室
 // -------------------------
 async function createSpace(data) {
+    submitButton.disabled = true;
+
     try {
         await apiRequest("/spaces", {
             method: "POST",
@@ -396,6 +430,9 @@ async function createSpace(data) {
 
     } catch (error) {
         showMessage(error.message, "error");
+
+    } finally {
+        submitButton.disabled = false;
     }
 }
 
@@ -418,6 +455,8 @@ function startEdit(space) {
 // 修改教室
 // -------------------------
 async function updateSpace(data) {
+    submitButton.disabled = true;
+
     try {
         const id = encodeURIComponent(editingId);
 
@@ -432,6 +471,9 @@ async function updateSpace(data) {
 
     } catch (error) {
         showMessage(error.message, "error");
+
+    } finally {
+        submitButton.disabled = false;
     }
 }
 
@@ -504,7 +546,19 @@ document.getElementById("backButton")
         window.location.href = "admin.html";
     });
 
-setupLogout(document.getElementById("logoutButton"));
+document.getElementById("logoutButton")
+    .addEventListener("click", async () => {
+        try {
+            await apiRequest("/auth/logout", {
+                method: "POST"
+            });
+
+            window.location.href = "login.html";
+
+        } catch (error) {
+            showMessage(error.message, "error");
+        }
+    });
 
 
 // -------------------------
@@ -514,8 +568,20 @@ async function init() {
     try {
         await checkAdmin();
         await loadSpaces();
+
     } catch (error) {
         console.error(error);
+
+        showMessage(
+            error.message || "管理員驗證失敗，請重新登入。",
+            "error"
+        );
+
+        spaceForm.classList.add("hidden");
+
+        setTimeout(() => {
+            window.location.href = "login.html";
+        }, 1800);
     }
 }
 
