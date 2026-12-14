@@ -2,7 +2,7 @@
 // 使用 FastAPI 同源網址；若使用 Live Server，則連接 8000 port
 const API_BASE =
     location.port === "5500"
-        ? "http://127.0.0.1:8000"
+        ? `http://${location.hostname}:8000`
         : "";
 
 let spaces = [];

@@ -513,7 +513,7 @@
 </header>
 
 <nav>
-  <a href="/frontend/index.html">返回首頁</a>
+  <a href="login.html" id="backHomeLink">返回首頁</a>
 </nav>
 
 <main>
@@ -655,10 +655,49 @@
 // API 設定
 // =========================
 
-const API_BASE = "http://127.0.0.1:8000";
+const API_BASE = `http://${location.hostname || "127.0.0.1"}:8000`;
 
 let spaces = [];
 let selectedPlanFloor = "1F";
+
+// =========================
+// 返回首頁：依照登入身分決定
+// =========================
+
+async function setupBackHomeLink() {
+    const backHomeLink = document.getElementById("backHomeLink");
+
+    if (!backHomeLink) return;
+
+    backHomeLink.href = "login.html";
+
+    try {
+        const response = await fetch(`${API_BASE}/auth/me`, {
+            method: "GET",
+            credentials: "include",
+            headers: {
+                "Accept": "application/json"
+            }
+        });
+
+        if (!response.ok) return;
+
+        const user = await response.json();
+
+        if (user.role === "admin") {
+            backHomeLink.href = "admin.html";
+        } else if (user.role === "teacher") {
+            backHomeLink.href = "teacher.html";
+        } else if (user.role === "user") {
+            backHomeLink.href = "user.html";
+        }
+
+    } catch (error) {
+        console.error("取得登入者身分失敗：", error);
+    }
+}
+
+setupBackHomeLink();
 
 // =========================
 // DOM 元素
@@ -700,6 +739,7 @@ let panoramaViewer = null;
 // =========================
 // 平面圖與教室位置
 // =========================
+
 
 const floorPlans = {
   "B1": {

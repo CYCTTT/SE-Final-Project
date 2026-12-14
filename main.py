@@ -1,30 +1,45 @@
 
 import os
+
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.sessions import SessionMiddleware
+
 from database import test_database
 from accounts import router as accounts_router
 from courses import router as courses_router
 from borrow import router as borrow_router
 from spaces import router as spaces_router
-from dotenv import load_dotenv
-from starlette.middleware.sessions import SessionMiddleware
+
 
 load_dotenv()
 
 SESSION_SECRET = os.getenv("SESSION_SECRET")
 
 if not SESSION_SECRET:
-    raise RuntimeError("找不到 SESSION_SECRET，請檢查 .env 檔案")
+    raise RuntimeError(
+        "找不到 SESSION_SECRET，請檢查 .env 檔案"
+    )
 
 
-app = FastAPI(title="管院空間管理系統",version="0.2.0")
-app.mount("/frontend", StaticFiles(directory="frontend"), name="frontend")
+app = FastAPI(
+    title="管院空間管理系統",
+    version="0.2.0"
+)
 
-# 註冊帳號系統路由
+
+# 前端靜態檔案
+app.mount(
+    "/frontend",
+    StaticFiles(directory="frontend"),
+    name="frontend"
+)
+
+
+# API 路由
 app.include_router(accounts_router)
-# 註冊模組二：空間與物品預約借用路由
 app.include_router(borrow_router)
 app.include_router(spaces_router)
 
@@ -39,7 +54,7 @@ app.add_middleware(
     https_only=False
 )
 
-# 允許前端呼叫後端 API，並攜帶 Session Cookie（置於 SessionMiddleware 之後作為最外層）
+# 允許前端呼叫後端 API，並攜帶 Session Cookie
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -54,6 +69,9 @@ app.add_middleware(
 )
 
 
+# -------------------------
+# 系統首頁
+# -------------------------
 @app.get("/")
 def home():
     return {
@@ -65,23 +83,33 @@ def home():
         ]
     }
 
-
+# -------------------------
+# API 測試
+# -------------------------
 @app.get("/test")
 def test():
-    return {"status": "success"}
+    return {
+        "status": "success",
+        "message": "管院空間管理系統 API 正常運作"
+    }
 
 
+# -------------------------
+# 資料庫連線測試
+# -------------------------
 @app.get("/db-test")
 def db_test():
     try:
         result = test_database()
+
         return {
             "status": "success",
             "message": "資料庫連線成功！",
             "database_info": result
         }
-    except Exception as e:
+
+    except Exception as error:
         return {
             "status": "error",
-            "message": str(e)
+            "message": str(error)
         }
