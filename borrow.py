@@ -207,6 +207,84 @@ def _get_overlapping_quantity(
     return int(cur.fetchone()[0] or 0)
 
 
+def _find_overlapping_courses(
+    cur,
+    space_code: str,
+    space_name: str,
+    borrow_date: date,
+    start_time: Optional[time] = None,
+    end_time: Optional[time] = None,
+) -> list[dict]:
+    """查詢指定空間在借用日期（及選填時段）內重疊的排定課程。"""
+    params: list = [space_code, space_name, borrow_date, borrow_date, borrow_date]
+    time_sql = ""
+    if start_time is not None and end_time is not None:
+        time_sql = " AND c.start_time < %s AND c.end_time > %s"
+        params.extend([end_time, start_time])
+
+    cur.execute(
+        f"""
+        SELECT c.id, c.course_name, c.start_time, c.end_time,
+               COALESCE(u.full_name, u.username) AS teacher_name
+        FROM courses c
+        JOIN users u ON c.teacher_id = u.id
+        WHERE TRIM(COALESCE(c.preferred_room, '')) <> ''
+          AND (
+              LOWER(TRIM(c.preferred_room)) = LOWER(TRIM(%s))
+              OR LOWER(TRIM(c.preferred_room)) = LOWER(TRIM(%s))
+          )
+          AND (
+              (c.recurrence_type = 'single' AND c.course_date = %s)
+              OR (
+                  c.recurrence_type = 'weekly'
+                  AND %s BETWEEN c.effective_start_date AND c.effective_end_date
+                  AND EXTRACT(ISODOW FROM %s::date)::int - 1 = c.weekday
+              )
+          )
+          {time_sql}
+        ORDER BY c.start_time ASC
+        """,
+        tuple(params),
+    )
+    return [
+        {
+            "id": row[0],
+            "course_name": row[1],
+            "start_time": _format_time(row[2]),
+            "end_time": _format_time(row[3]),
+            "teacher_name": row[4],
+        }
+        for row in cur.fetchall()
+    ]
+
+
+def _check_course_conflict_or_raise(
+    cur,
+    target: dict,
+    borrow_date: date,
+    start_time: time,
+    end_time: time,
+    conflict_prefix: str = "",
+) -> None:
+    courses = _find_overlapping_courses(
+        cur,
+        space_code=target["code"],
+        space_name=target["name"],
+        borrow_date=borrow_date,
+        start_time=start_time,
+        end_time=end_time,
+    )
+    if courses:
+        c = courses[0]
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"{conflict_prefix}該空間於此時段已有排定課程"
+                f"「{c['course_name']}」（{c['start_time']}-{c['end_time']}），無法借用"
+            ),
+        )
+
+
 def _check_capacity_or_raise(
     cur,
     target: dict,
@@ -499,6 +577,15 @@ def check_availability(
             )
             slot_rows = cur.fetchall()
 
+            course_slots = []
+            if target_type == "space":
+                course_slots = _find_overlapping_courses(
+                    cur,
+                    space_code=target["code"],
+                    space_name=target["name"],
+                    borrow_date=borrow_date,
+                )
+
             available_quantity = None
             is_available = None
             if start_time is not None and end_time is not None:
@@ -512,10 +599,23 @@ def check_availability(
                     statuses=("pending", "approved"),
                 )
                 available_quantity = max(0, target["total_quantity"] - used_qty)
+                has_course_conflict = False
+                if target_type == "space":
+                    overlapping_courses = _find_overlapping_courses(
+                        cur,
+                        space_code=target["code"],
+                        space_name=target["name"],
+                        borrow_date=borrow_date,
+                        start_time=start_time,
+                        end_time=end_time,
+                    )
+                    if overlapping_courses:
+                        has_course_conflict = True
+                        available_quantity = 0
                 target_active = target["status"] == "active" and (
                     target_type != "space" or target["is_borrowable"]
                 )
-                is_available = target_active and available_quantity >= 1
+                is_available = target_active and available_quantity >= 1 and not has_course_conflict
 
     return {
         "target_type": target_type,
@@ -535,6 +635,7 @@ def check_availability(
             }
             for r in slot_rows
         ],
+        "course_slots": course_slots,
         "available_quantity": available_quantity,
         "is_available": is_available,
     }
@@ -582,6 +683,14 @@ def create_borrow_request(
                 requested_qty=data.quantity,
                 statuses=("pending", "approved"),
             )
+            if data.target_type == "space":
+                _check_course_conflict_or_raise(
+                    cur,
+                    target=target,
+                    borrow_date=data.borrow_date,
+                    start_time=data.start_time,
+                    end_time=data.end_time,
+                )
 
             cur.execute(
                 """
@@ -797,6 +906,15 @@ def _review_request_status(
                     exclude_request_id=request_id,
                     conflict_prefix="無法核准：",
                 )
+                if target_type == "space":
+                    _check_course_conflict_or_raise(
+                        cur,
+                        target=target,
+                        borrow_date=b_date,
+                        start_time=s_time,
+                        end_time=e_time,
+                        conflict_prefix="無法核准：",
+                    )
 
             cur.execute(
                 """

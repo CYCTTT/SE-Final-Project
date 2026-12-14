@@ -179,9 +179,11 @@ async function checkSlotAvailability() {
             return;
         }
 
-        if (data.booked_slots.length === 0) {
+        const courseSlots = Array.isArray(data.course_slots) ? data.course_slots : [];
+
+        if (data.booked_slots.length === 0 && courseSlots.length === 0) {
             const li = document.createElement("li");
-            li.textContent = "該日目前尚無任何預約或借用紀錄。";
+            li.textContent = "該日目前尚無任何預約、借用或排課紀錄。";
             bookedSlotsList.appendChild(li);
         } else {
             data.booked_slots.forEach(slot => {
@@ -189,6 +191,11 @@ async function checkSlotAvailability() {
                 const statusText = STATUS_LABELS[slot.status] || slot.status;
                 const qtyText = currentTargetType === "item" ? `，數量 ${slot.quantity}` : "";
                 li.textContent = `${slot.start_time} - ${slot.end_time}（${statusText}${qtyText}）`;
+                bookedSlotsList.appendChild(li);
+            });
+            courseSlots.forEach(course => {
+                const li = document.createElement("li");
+                li.textContent = `${course.start_time} - ${course.end_time}（已排課：${course.course_name} / ${course.teacher_name}）`;
                 bookedSlotsList.appendChild(li);
             });
         }
@@ -499,6 +506,19 @@ async function init() {
     try {
         await loadSpacesAndItems();
         setTargetType("space");
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const requestedCode = urlParams.get("space_code");
+        if (requestedCode) {
+            const matchedSpace = spacesCache.find(
+                s => s.code && s.code.toLowerCase() === requestedCode.trim().toLowerCase()
+            );
+            if (matchedSpace) {
+                targetSelect.value = String(matchedSpace.id);
+                updateSelectedTargetInfo();
+            }
+        }
+
         renderCatalogTable();
         await Promise.all([checkSlotAvailability(), loadMyRequests()]);
     } catch (error) {

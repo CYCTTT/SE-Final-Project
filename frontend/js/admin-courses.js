@@ -515,57 +515,108 @@ async function loadCourseConflicts() {
         const data = await response.json();
         conflictList.innerHTML = "";
 
-        if (data.total === 0) {
+        const roomConflicts = Array.isArray(data.room_conflicts) ? data.room_conflicts : [];
+
+        if (data.total === 0 && roomConflicts.length === 0) {
             const emptyBox = document.createElement("div");
             emptyBox.className = "conflict-empty";
-            emptyBox.textContent = "目前沒有任何教師課程衝堂。";
+            emptyBox.textContent = "目前沒有任何教師或教室課程衝堂。";
             conflictList.appendChild(emptyBox);
             return;
         }
 
-        const summary = document.createElement("div");
-        summary.className = "conflict-summary";
-        summary.textContent = `共發現 ${data.total} 組同一位教師的課程時段重疊，請協調調整：`;
-        conflictList.appendChild(summary);
+        if (data.total > 0) {
+            const summary = document.createElement("div");
+            summary.className = "conflict-summary";
+            summary.textContent = `共發現 ${data.total} 組同一位教師的課程時段重疊，請協調調整：`;
+            conflictList.appendChild(summary);
 
-        const table = document.createElement("table");
-        table.className = "course-table";
+            const table = document.createElement("table");
+            table.className = "course-table";
 
-        const thead = document.createElement("thead");
-        const headerRow = document.createElement("tr");
-        ["授課老師", "衝堂課程 A", "衝堂課程 B"].forEach(title => {
-            const th = document.createElement("th");
-            th.textContent = title;
-            headerRow.appendChild(th);
-        });
-        thead.appendChild(headerRow);
-        table.appendChild(thead);
+            const thead = document.createElement("thead");
+            const headerRow = document.createElement("tr");
+            ["授課老師", "衝堂課程 A", "衝堂課程 B"].forEach(title => {
+                const th = document.createElement("th");
+                th.textContent = title;
+                headerRow.appendChild(th);
+            });
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
 
-        const tbody = document.createElement("tbody");
-        data.conflicts.forEach(item => {
-            const row = document.createElement("tr");
+            const tbody = document.createElement("tbody");
+            data.conflicts.forEach(item => {
+                const row = document.createElement("tr");
 
-            const teacherCell = document.createElement("td");
-            teacherCell.textContent = item.teacher_name
-                ? `${item.teacher_name}（${item.teacher_username}）`
-                : item.teacher_username;
+                const teacherCell = document.createElement("td");
+                teacherCell.textContent = item.teacher_name
+                    ? `${item.teacher_name}（${item.teacher_username}）`
+                    : item.teacher_username;
 
-            const c1Cell = document.createElement("td");
-            c1Cell.style.whiteSpace = "pre-line";
-            c1Cell.textContent = formatConflictCourseDetail(item.course_1);
+                const c1Cell = document.createElement("td");
+                c1Cell.style.whiteSpace = "pre-line";
+                c1Cell.textContent = formatConflictCourseDetail(item.course_1);
 
-            const c2Cell = document.createElement("td");
-            c2Cell.style.whiteSpace = "pre-line";
-            c2Cell.textContent = formatConflictCourseDetail(item.course_2);
+                const c2Cell = document.createElement("td");
+                c2Cell.style.whiteSpace = "pre-line";
+                c2Cell.textContent = formatConflictCourseDetail(item.course_2);
 
-            row.appendChild(teacherCell);
-            row.appendChild(c1Cell);
-            row.appendChild(c2Cell);
-            tbody.appendChild(row);
-        });
+                row.appendChild(teacherCell);
+                row.appendChild(c1Cell);
+                row.appendChild(c2Cell);
+                tbody.appendChild(row);
+            });
 
-        table.appendChild(tbody);
-        conflictList.appendChild(table);
+            table.appendChild(tbody);
+            conflictList.appendChild(table);
+        }
+
+        if (roomConflicts.length > 0) {
+            const roomSummary = document.createElement("div");
+            roomSummary.className = "conflict-summary";
+            roomSummary.style.marginTop = "20px";
+            roomSummary.textContent = `共發現 ${roomConflicts.length} 組相同希望教室的課程時段重疊：`;
+            conflictList.appendChild(roomSummary);
+
+            const roomTable = document.createElement("table");
+            roomTable.className = "course-table";
+
+            const rHead = document.createElement("thead");
+            const rHeadRow = document.createElement("tr");
+            ["希望教室", "課程 A（授課老師）", "課程 B（授課老師）"].forEach(title => {
+                const th = document.createElement("th");
+                th.textContent = title;
+                rHeadRow.appendChild(th);
+            });
+            rHead.appendChild(rHeadRow);
+            roomTable.appendChild(rHead);
+
+            const rBody = document.createElement("tbody");
+            roomConflicts.forEach(item => {
+                const row = document.createElement("tr");
+
+                const roomCell = document.createElement("td");
+                roomCell.textContent = item.room;
+
+                const c1Teacher = item.course_1.teacher_name || item.course_1.teacher_username;
+                const c1Cell = document.createElement("td");
+                c1Cell.style.whiteSpace = "pre-line";
+                c1Cell.textContent = `${c1Teacher}\n${formatConflictCourseDetail(item.course_1)}`;
+
+                const c2Teacher = item.course_2.teacher_name || item.course_2.teacher_username;
+                const c2Cell = document.createElement("td");
+                c2Cell.style.whiteSpace = "pre-line";
+                c2Cell.textContent = `${c2Teacher}\n${formatConflictCourseDetail(item.course_2)}`;
+
+                row.appendChild(roomCell);
+                row.appendChild(c1Cell);
+                row.appendChild(c2Cell);
+                rBody.appendChild(row);
+            });
+
+            roomTable.appendChild(rBody);
+            conflictList.appendChild(roomTable);
+        }
     } catch (error) {
         console.error(error);
         conflictList.textContent = "載入課程衝堂失敗，請稍後再試。";

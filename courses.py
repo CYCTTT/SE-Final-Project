@@ -11,6 +11,71 @@ from accounts import require_teacher, require_admin
 router = APIRouter(prefix="/courses", tags=["志願排課"])
 
 
+def _check_course_borrow_conflict(
+    cur,
+    preferred_room: Optional[str],
+    recurrence_type: str,
+    course_date: Optional[date],
+    weekday: Optional[int],
+    effective_start_date: Optional[date],
+    effective_end_date: Optional[date],
+    start_time: time,
+    end_time: time,
+) -> None:
+    """檢查排課希望教室是否與空間預約借用時段衝突。"""
+    room = (preferred_room or "").strip()
+    if not room:
+        return
+
+    if recurrence_type == "single":
+        cur.execute(
+            """
+            SELECT br.id, s.code, s.name, br.borrow_date, br.start_time, br.end_time, br.status
+            FROM borrow_requests br
+            JOIN spaces s ON br.space_id = s.id
+            WHERE br.target_type = 'space'
+              AND br.status IN ('pending', 'approved')
+              AND (LOWER(TRIM(s.code)) = LOWER(%s) OR LOWER(TRIM(s.name)) = LOWER(%s))
+              AND br.borrow_date = %s
+              AND br.start_time < %s
+              AND br.end_time > %s
+            ORDER BY br.borrow_date ASC, br.start_time ASC
+            LIMIT 1
+            """,
+            (room, room, course_date, end_time, start_time),
+        )
+    else:
+        cur.execute(
+            """
+            SELECT br.id, s.code, s.name, br.borrow_date, br.start_time, br.end_time, br.status
+            FROM borrow_requests br
+            JOIN spaces s ON br.space_id = s.id
+            WHERE br.target_type = 'space'
+              AND br.status IN ('pending', 'approved')
+              AND (LOWER(TRIM(s.code)) = LOWER(%s) OR LOWER(TRIM(s.name)) = LOWER(%s))
+              AND br.borrow_date BETWEEN %s AND %s
+              AND EXTRACT(ISODOW FROM br.borrow_date)::int - 1 = %s
+              AND br.start_time < %s
+              AND br.end_time > %s
+            ORDER BY br.borrow_date ASC, br.start_time ASC
+            LIMIT 1
+            """,
+            (room, room, effective_start_date, effective_end_date, weekday, end_time, start_time),
+        )
+
+    conflict = cur.fetchone()
+    if conflict:
+        _, s_code, s_name, b_date, b_start, b_end, b_status = conflict
+        status_label = "已核准借用" if b_status == "approved" else "審核中借用申請"
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"教室「{s_code} {s_name}」於 {b_date} "
+                f"{str(b_start)[:5]}-{str(b_end)[:5]} 已有{status_label}，無法排課"
+            ),
+        )
+
+
 # -------------------------
 # 新增課程資料格式
 # -------------------------
@@ -123,6 +188,17 @@ def create_course(data: CourseCreate, request: Request):
     # 寫入資料庫
     with get_connection() as conn:
         with conn.cursor() as cur:
+            _check_course_borrow_conflict(
+                cur,
+                data.preferred_room,
+                data.recurrence_type,
+                data.course_date,
+                data.weekday,
+                data.effective_start_date,
+                data.effective_end_date,
+                data.start_time,
+                data.end_time,
+            )
             cur.execute(
                 """
                 INSERT INTO courses (
@@ -297,6 +373,17 @@ def update_course(
     # 更新資料庫，只允許修改自己的課程
     with get_connection() as conn:
         with conn.cursor() as cur:
+            _check_course_borrow_conflict(
+                cur,
+                data.preferred_room,
+                data.recurrence_type,
+                data.course_date,
+                data.weekday,
+                data.effective_start_date,
+                data.effective_end_date,
+                data.start_time,
+                data.end_time,
+            )
             cur.execute(
                 """
                 UPDATE courses
@@ -550,6 +637,76 @@ def check_course_conflicts(request: Request):
 
             rows = cur.fetchall()
 
+            cur.execute(
+                """
+                SELECT
+                    TRIM(c1.preferred_room) AS room_name,
+                    u1.username,
+                    u1.full_name,
+                    c1.id,
+                    c1.course_name,
+                    c1.recurrence_type,
+                    c1.course_date,
+                    c1.weekday,
+                    c1.effective_start_date,
+                    c1.effective_end_date,
+                    c1.start_time,
+                    c1.end_time,
+                    c1.preferred_room,
+
+                    u2.username,
+                    u2.full_name,
+                    c2.id,
+                    c2.course_name,
+                    c2.recurrence_type,
+                    c2.course_date,
+                    c2.weekday,
+                    c2.effective_start_date,
+                    c2.effective_end_date,
+                    c2.start_time,
+                    c2.end_time,
+                    c2.preferred_room
+                FROM courses c1
+                JOIN courses c2
+                    ON c1.id < c2.id
+                    AND TRIM(COALESCE(c1.preferred_room, '')) <> ''
+                    AND LOWER(TRIM(c1.preferred_room)) = LOWER(TRIM(c2.preferred_room))
+                JOIN users u1 ON c1.teacher_id = u1.id
+                JOIN users u2 ON c2.teacher_id = u2.id
+                WHERE
+                    c1.start_time < c2.end_time
+                    AND c2.start_time < c1.end_time
+                    AND (
+                        (
+                            c1.recurrence_type = 'single'
+                            AND c2.recurrence_type = 'single'
+                            AND c1.course_date = c2.course_date
+                        )
+                        OR (
+                            c1.recurrence_type = 'weekly'
+                            AND c2.recurrence_type = 'weekly'
+                            AND c1.weekday = c2.weekday
+                            AND c1.effective_start_date <= c2.effective_end_date
+                            AND c2.effective_start_date <= c1.effective_end_date
+                        )
+                        OR (
+                            c1.recurrence_type = 'single'
+                            AND c2.recurrence_type = 'weekly'
+                            AND c1.course_date BETWEEN c2.effective_start_date AND c2.effective_end_date
+                            AND EXTRACT(ISODOW FROM c1.course_date)::int - 1 = c2.weekday
+                        )
+                        OR (
+                            c1.recurrence_type = 'weekly'
+                            AND c2.recurrence_type = 'single'
+                            AND c2.course_date BETWEEN c1.effective_start_date AND c1.effective_end_date
+                            AND EXTRACT(ISODOW FROM c2.course_date)::int - 1 = c1.weekday
+                        )
+                    )
+                ORDER BY room_name, c1.start_time
+                """
+            )
+            room_rows = cur.fetchall()
+
     conflicts = []
 
     for row in rows:
@@ -584,9 +741,46 @@ def check_course_conflicts(request: Request):
             }
         })
 
+    room_conflicts = [
+        {
+            "room": r[0],
+            "course_1": {
+                "teacher_username": r[1],
+                "teacher_name": r[2],
+                "id": r[3],
+                "course_name": r[4],
+                "recurrence_type": r[5],
+                "course_date": r[6],
+                "weekday": r[7],
+                "effective_start_date": r[8],
+                "effective_end_date": r[9],
+                "start_time": r[10],
+                "end_time": r[11],
+                "preferred_room": r[12],
+            },
+            "course_2": {
+                "teacher_username": r[13],
+                "teacher_name": r[14],
+                "id": r[15],
+                "course_name": r[16],
+                "recurrence_type": r[17],
+                "course_date": r[18],
+                "weekday": r[19],
+                "effective_start_date": r[20],
+                "effective_end_date": r[21],
+                "start_time": r[22],
+                "end_time": r[23],
+                "preferred_room": r[24],
+            },
+        }
+        for r in room_rows
+    ]
+
     return {
         "total": len(conflicts),
-        "conflicts": conflicts
+        "conflicts": conflicts,
+        "room_total": len(room_conflicts),
+        "room_conflicts": room_conflicts,
     }
 # -------------------------
 # 管理員新增課程
@@ -678,6 +872,17 @@ def admin_create_course(data: AdminCourseCreate, request: Request):
     # 寫入資料庫
     with get_connection() as conn:
         with conn.cursor() as cur:
+            _check_course_borrow_conflict(
+                cur,
+                data.preferred_room,
+                data.recurrence_type,
+                data.course_date,
+                data.weekday,
+                data.effective_start_date,
+                data.effective_end_date,
+                data.start_time,
+                data.end_time,
+            )
             cur.execute(
                 """
                 INSERT INTO courses (
@@ -813,6 +1018,17 @@ def admin_update_course(
     # 更新課程資料
     with get_connection() as conn:
         with conn.cursor() as cur:
+            _check_course_borrow_conflict(
+                cur,
+                data.preferred_room,
+                data.recurrence_type,
+                data.course_date,
+                data.weekday,
+                data.effective_start_date,
+                data.effective_end_date,
+                data.start_time,
+                data.end_time,
+            )
             cur.execute(
                 """
                 UPDATE courses

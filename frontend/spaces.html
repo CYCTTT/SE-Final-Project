@@ -1472,6 +1472,29 @@ async function showDetails(space) {
 
   modalDetails.appendChild(panoramaButton);
 
+  // 預約借用此空間按鈕（整合模組二）
+  const borrowButton = document.createElement("button");
+  borrowButton.type = "button";
+  borrowButton.className = "panorama-button";
+  borrowButton.style.marginLeft = "10px";
+  borrowButton.style.background = "#299764";
+
+  const canBorrow = space.is_borrowable !== false;
+  borrowButton.disabled = !canBorrow;
+  borrowButton.textContent = canBorrow ? "預約借用此空間" : "此空間暫不開放借用";
+  if (!canBorrow) {
+    borrowButton.style.opacity = "0.55";
+    borrowButton.style.cursor = "not-allowed";
+  }
+
+  borrowButton.addEventListener("click", event => {
+    event.stopPropagation();
+    if (!canBorrow) return;
+    location.href = `borrow.html?space_code=${encodeURIComponent(space.code)}`;
+  });
+
+  modalDetails.appendChild(borrowButton);
+
   // 一般空間照片
   photoArea.replaceChildren();
 
