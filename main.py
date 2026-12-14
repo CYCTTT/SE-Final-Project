@@ -12,7 +12,12 @@ from dotenv import load_dotenv
 from starlette.middleware.sessions import SessionMiddleware
 
 load_dotenv()
-print("SESSION_SECRET 是否存在：", bool(os.getenv("SESSION_SECRET")))
+
+SESSION_SECRET = os.getenv("SESSION_SECRET")
+
+if not SESSION_SECRET:
+    raise RuntimeError("找不到 SESSION_SECRET，請檢查 .env 檔案")
+
 
 app = FastAPI(title="管院空間管理系統",version="0.2.0")
 app.mount("/frontend", StaticFiles(directory="frontend"), name="frontend")
@@ -29,7 +34,7 @@ app.include_router(courses_router)
 # Session 登入狀態管理
 app.add_middleware(
     SessionMiddleware,
-    secret_key=os.getenv("SESSION_SECRET"),
+    secret_key=SESSION_SECRET,
     same_site="lax",
     https_only=False
 )
