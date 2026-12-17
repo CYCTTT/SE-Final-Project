@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>空間與物品預約借用｜管院空間管理系統</title>
+    <link rel="stylesheet" href="css/common.css">
     <link rel="stylesheet" href="css/borrow.css">
 </head>
 <body>
@@ -21,10 +22,8 @@
 
     <main>
         <div class="page-header">
-            <div>
-                <h2>空間與物品預約借用</h2>
-                <p>查詢可借用空間與設備、即時檢查時段衝突，並追蹤個人借用審核進度。</p>
-            </div>
+            <h2>空間與物品預約借用</h2>
+            <p>查詢可借用空間與設備、即時檢查時段衝突，並追蹤個人借用審核進度。</p>
         </div>
 
         <!-- 區塊一：預約借用申請表單 -->
@@ -126,6 +125,8 @@
                         <option value="all">全部狀態</option>
                         <option value="pending">審核中</option>
                         <option value="approved">已核准</option>
+                        <option value="borrowed">已領用（借出中）</option>
+                        <option value="cancel_requested">取消審核中</option>
                         <option value="rejected">已駁回</option>
                         <option value="cancelled">已取消</option>
                         <option value="returned">已歸還</option>

@@ -9,7 +9,7 @@ async function checkAdmin() {
         return;
     }
 
-    welcomeMessage.textContent = `管理員您好，${data.username}`;
+    welcomeMessage.textContent = formatWelcomeText(currentUser);
 }
 
 setupLogout(logoutButton);

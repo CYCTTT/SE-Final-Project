@@ -2,94 +2,60 @@
     box-sizing: border-box;
 }
 
-body {
-    margin: 0;
-    font-family: "Microsoft JhengHei", sans-serif;
-    background-color: #f0f3f8;
-    color: #333;
-}
-
-header {
-    background-color: #17365d;
-    color: white;
-    padding: 18px 30px;
-}
-
-.header-content {
-    max-width: 1200px;
-    margin: auto;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 15px;
-}
-
-header h1 {
-    margin: 0;
-    font-size: 24px;
-}
-
-.user-info {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-button {
-    padding: 8px 14px;
-    border: none;
-    border-radius: 6px;
-    background-color: #315b8a;
-    color: white;
-    font-size: 13px;
-    cursor: pointer;
-}
-
-button:hover:not(:disabled) {
-    background-color: #416fa2;
-}
-
 .secondary-btn {
     background-color: #546e8a;
 }
 
+.secondary-btn:hover {
+    background-color: #435a72;
+}
+
 .approve-button {
     background-color: #2e7d32;
-    margin-right: 4px;
+    margin: 3px;
 }
 
 .approve-button:hover {
     background-color: #256528;
+    transform: translateY(-1px);
 }
 
 .reject-button {
     background-color: #c62828;
+    margin: 3px;
 }
 
 .reject-button:hover {
     background-color: #a51f1f;
+    transform: translateY(-1px);
+}
+
+.checkout-button {
+    background-color: #d97706;
+    margin: 3px;
+}
+
+.checkout-button:hover {
+    background-color: #b45309;
+    transform: translateY(-1px);
 }
 
 .return-button {
     background-color: #0277bd;
+    margin: 3px;
 }
 
 .return-button:hover {
     background-color: #01579b;
-}
-
-main {
-    max-width: 1200px;
-    margin: 32px auto;
-    padding: 0 20px;
+    transform: translateY(-1px);
 }
 
 .page-header {
-    margin-bottom: 22px;
+    margin-bottom: 18px;
 }
 
 .page-header h2 {
-    margin: 0 0 8px;
+    margin: 0 0 6px;
     color: #17365d;
     font-size: 28px;
 }
@@ -97,6 +63,55 @@ main {
 .page-header p {
     margin: 0;
     color: #666;
+}
+
+/* 頂部主分頁 */
+.main-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.main-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 18px;
+    background-color: #ffffff;
+    color: #17365d;
+    border: 1px solid #d5dfec;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.main-tab-btn:hover {
+    background-color: #edf3fb;
+}
+
+.main-tab-btn.is-active {
+    background-color: #17365d;
+    color: #ffffff;
+    border-color: #17365d;
+}
+
+.tab-count-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    background-color: #e2e8f0;
+    color: #334155;
+}
+
+.main-tab-btn.is-active .tab-count-badge {
+    background-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+.tab-count-badge.is-alert {
+    background-color: #dc2626 !important;
+    color: #ffffff !important;
 }
 
 .content-card {
@@ -121,25 +136,104 @@ main {
     color: #17365d;
 }
 
-.filter-bar,
-.inline-form {
+/* 狀態快速頁籤 */
+.status-tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.status-tab-btn {
+    display: inline-flex;
     align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    background-color: #f1f5f9;
+    color: #334155;
+    border: 1px solid #d8e1ec;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
 }
 
-.inline-form {
+.status-tab-btn:hover {
+    background-color: #e2ebf6;
+}
+
+.status-tab-btn.is-active {
+    background-color: #315b8a;
+    color: #ffffff;
+    border-color: #315b8a;
+}
+
+.status-count {
+    display: inline-block;
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 11px;
+    text-align: center;
+    background-color: rgba(15, 23, 42, 0.08);
+}
+
+.status-tab-btn.is-active .status-count {
+    background-color: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+}
+
+/* 進階篩選面板 */
+.filter-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    padding: 14px 16px;
     margin-bottom: 16px;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
 }
 
-.filter-bar select,
+.filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.filter-field-grow {
+    flex: 1;
+    min-width: 220px;
+}
+
+.filter-field label {
+    font-size: 12px;
+    font-weight: bold;
+    color: #475569;
+}
+
+.filter-field select,
+.filter-field input,
 .inline-form input {
     padding: 8px 10px;
     border: 1px solid #cbd5e1;
     border-radius: 6px;
     font-size: 13px;
     font-family: inherit;
+    background-color: #ffffff;
+}
+
+.filter-actions {
+    display: flex;
+    align-items: center;
+}
+
+.inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 16px;
 }
 
 .table-container {
@@ -164,6 +258,7 @@ td {
 th {
     background-color: #edf2f8;
     color: #17365d;
+    white-space: nowrap;
 }
 
 .badge {
@@ -172,6 +267,7 @@ th {
     border-radius: 999px;
     font-size: 12px;
     font-weight: bold;
+    white-space: nowrap;
 }
 
 .badge-pending {
@@ -182,6 +278,12 @@ th {
 .badge-approved {
     background-color: #d4edda;
     color: #155724;
+}
+
+.badge-borrowed {
+    background-color: #ffedd5;
+    color: #9a3412;
+    border: 1px solid #fdba74;
 }
 
 .badge-rejected {
@@ -197,6 +299,12 @@ th {
 .badge-returned {
     background-color: #d1ecf1;
     color: #0c5460;
+}
+
+.badge-cancel_requested {
+    background-color: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffe08a;
 }
 
 .badge-active {
@@ -217,48 +325,146 @@ th {
 .muted-text {
     color: #64748b;
     font-size: 14px;
+    margin: 0 0 12px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+/* 美化審核彈窗 */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 23, 42, 0.5);
+    z-index: 1300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.modal-dialog {
+    width: 100%;
+    max-width: 480px;
+    background-color: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
+    overflow: hidden;
+    animation: modalPop 0.16s ease-out;
+}
+
+@keyframes modalPop {
+    from {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    background-color: #17365d;
+    color: #ffffff;
+}
+
+.modal-header.is-approve {
+    background-color: #2e7d32;
+}
+
+.modal-header.is-reject {
+    background-color: #c62828;
+}
+
+.modal-header.is-checkout {
+    background-color: #d97706;
+}
+
+.modal-header.is-return {
+    background-color: #0277bd;
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 17px;
+}
+
+.modal-close-btn {
+    background-color: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    font-size: 15px;
+    border-radius: 6px;
+}
+
+.modal-close-btn:hover {
+    background-color: rgba(255, 255, 255, 0.3);
+}
+
+.modal-body {
+    padding: 18px 20px;
+}
+
+.review-summary {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: #334155;
+}
+
+.review-summary strong {
+    color: #17365d;
+}
+
+.modal-label {
+    display: block;
+    font-size: 13px;
+    font-weight: bold;
+    color: #17365d;
+    margin-bottom: 6px;
+}
+
+#reviewNoteInput {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13.5px;
+    resize: vertical;
+}
+
+#reviewNoteInput:focus {
+    outline: none;
+    border-color: #315b8a;
+    box-shadow: 0 0 0 3px rgba(49, 91, 138, 0.14);
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 20px;
+    background-color: #f8fafc;
+    border-top: 1px solid #e2e8f0;
 }
 
 @media (max-width: 720px) {
-    .header-content {
+    
+    .filter-panel {
         flex-direction: column;
-        align-items: flex-start;
+        align-items: stretch;
     }
-}
-/* ===== 借用取消流程樣式 ===== */
-
-/* 取消審核中 */
-.badge-cancel_requested {
-    background-color: #fff3cd;
-    color: #856404;
-    border: 1px solid #ffe08a;
-}
-
-/* 使用者取消申請按鈕 */
-.danger-btn {
-    background-color: #c62828;
-    color: white;
-}
-
-.danger-btn:hover {
-    background-color: #a51f1f;
-}
-
-/* 管理員操作按鈕間距 */
-.approve-button,
-.reject-button {
-    margin: 3px;
-}
-
-/* 按鈕互動效果 */
-.danger-btn,
-.approve-button,
-.reject-button {
-    transition: background-color 0.2s ease, transform 0.2s ease;
-}
-
-.danger-btn:hover,
-.approve-button:hover,
-.reject-button:hover {
-    transform: translateY(-1px);
 }

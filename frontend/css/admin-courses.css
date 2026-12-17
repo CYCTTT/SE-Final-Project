@@ -1,85 +1,5 @@
-
 * {
     box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    font-family: "Microsoft JhengHei", sans-serif;
-    background-color: #f4f6f9;
-    color: #333;
-}
-
-/* 頁面上方標題列 */
-header {
-    background-color: #263b5e;
-    color: white;
-    padding: 18px 30px;
-}
-
-.header-content {
-    max-width: 1200px;
-    margin: auto;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.header-content h1 {
-    margin: 0;
-    font-size: 24px;
-}
-
-.user-info {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-}
-
-button {
-    border: none;
-    border-radius: 6px;
-    padding: 10px 18px;
-    cursor: pointer;
-    font-size: 15px;
-    background-color: #4169a1;
-    color: white;
-}
-
-button:hover {
-    background-color: #315582;
-}
-
-#logoutButton {
-    background-color: #d9534f;
-}
-
-#logoutButton:hover {
-    background-color: #c9302c;
-}
-
-/* 主要內容 */
-main {
-    max-width: 1200px;
-    margin: 30px auto;
-    padding: 0 20px;
-}
-
-.page-heading {
-    margin-bottom: 25px;
-}
-
-.page-heading h2 {
-    margin-bottom: 8px;
-    color: #263b5e;
-}
-
-.page-heading p {
-    color: #666;
-}
-
-.page-heading button {
-    margin-bottom: 15px;
 }
 
 /* 功能按鈕列 */
@@ -87,32 +7,117 @@ main {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
-    margin-bottom: 25px;
+    margin-bottom: 22px;
 }
 
-.toolbar button {
-    background-color: #4169a1;
-}
-
-.toolbar button:hover {
-    background-color: #315582;
+.toolbar button.is-active {
+    background-color: #1e3a5f;
+    box-shadow: inset 0 -3px 0 #7cb3ff;
 }
 
 #addCourseButton {
     background-color: #299764;
+    margin-left: auto;
 }
 
 #addCourseButton:hover {
     background-color: #20794f;
 }
 
-/* 各個功能區塊 */
-main > section:not(.page-heading):not(.toolbar) {
+#addCourseButton.is-open {
+    background-color: #546e8a;
+}
+
+#addCourseButton.is-open:hover {
+    background-color: #415870;
+}
+
+/* 左右分欄工作區 */
+.course-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.course-workspace.is-form-open {
+    grid-template-columns: minmax(0, 1fr) 390px;
+}
+
+.workspace-list,
+.workspace-form,
+#conflictSection,
+#calendarSection {
     background-color: white;
-    padding: 25px;
-    margin-bottom: 25px;
+    padding: 24px;
+    margin-bottom: 24px;
     border-radius: 10px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.workspace-form {
+    position: sticky;
+    top: 84px;
+    max-height: calc(100vh - 104px);
+    overflow-y: auto;
+    border-top: 4px solid #299764;
+}
+
+.form-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e6ecf4;
+}
+
+.form-panel-header h3 {
+    margin: 0;
+}
+
+.close-panel-btn {
+    padding: 6px 12px;
+    font-size: 13px;
+    background-color: #eef2f7;
+    color: #334155;
+}
+
+.close-panel-btn:hover {
+    background-color: #dce4ef;
+}
+
+.list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.list-header h3 {
+    margin: 0;
+}
+
+.course-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.course-filter-bar select,
+.course-filter-bar input {
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+}
+
+.course-filter-bar input {
+    min-width: 200px;
 }
 
 h3 {
@@ -124,36 +129,57 @@ h3 {
 #courseForm {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    max-width: 600px;
+    gap: 8px;
 }
 
 #courseForm label {
     font-weight: bold;
-    margin-top: 8px;
+    font-size: 13px;
+    margin-top: 6px;
+    display: block;
+    color: #263b5e;
 }
 
 #courseForm input,
 #courseForm select {
     width: 100%;
-    padding: 10px;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    font-size: 15px;
+    padding: 9px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+}
+
+.time-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
 }
 
 .form-buttons {
     display: flex;
     gap: 10px;
-    margin-top: 15px;
+    margin-top: 14px;
+}
+
+.form-buttons button {
+    flex: 1;
 }
 
 .form-buttons button[type="submit"] {
     background-color: #299764;
 }
 
+.form-buttons button[type="submit"]:hover {
+    background-color: #20794f;
+}
+
 #cancelCourseButton {
     background-color: #777;
+}
+
+#cancelCourseButton:hover {
+    background-color: #555;
 }
 
 /* 隱藏區域 */
@@ -161,53 +187,63 @@ h3 {
     display: none !important;
 }
 
-/* 手機版 */
-@media (max-width: 600px) {
-    .header-content {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 15px;
-    }
-
-    .toolbar {
-        flex-direction: column;
-    }
-
-    .toolbar button {
-        width: 100%;
-    }
-
-    main {
-        margin-top: 20px;
-    }
+/* 所有課程表格 */
+.course-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
 }
 
-/* 所有課程表格 */
 .course-table {
     width: 100%;
     border-collapse: collapse;
-    margin-top: 20px;
+    margin-top: 8px;
     background-color: white;
+    font-size: 14px;
 }
 
 .course-table th,
 .course-table td {
-    padding: 12px;
-    border: 1px solid #ddd;
+    padding: 10px 8px;
+    border: 1px solid #e2e8f0;
     text-align: center;
 }
 
 .course-table th {
     background-color: #263b5e;
     color: white;
+    white-space: nowrap;
 }
 
 .course-table tr:nth-child(even) {
-    background-color: #f4f6f9;
+    background-color: #f8fafc;
 }
 
 .course-table tr:hover {
     background-color: #e8eef7;
+}
+
+.course-table tr.is-editing {
+    background-color: #e6f4ea !important;
+    outline: 2px solid #299764;
+    outline-offset: -2px;
+}
+
+.action-cell {
+    white-space: nowrap;
+}
+
+.action-cell button {
+    padding: 6px 10px;
+    font-size: 13px;
+    margin: 2px;
+}
+
+.delete-course-btn {
+    background-color: #d9534f;
+}
+
+.delete-course-btn:hover {
+    background-color: #b93834;
 }
 
 /* 衝堂檢查 */
@@ -233,8 +269,8 @@ h3 {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 18px;
+    gap: 10px;
+    margin-bottom: 16px;
 }
 
 .calendar-controls label {
@@ -248,9 +284,22 @@ h3 {
     font-size: 14px;
 }
 
+.calendar-nav-btn {
+    padding: 8px 12px;
+    font-size: 13px;
+    background-color: #eef3fa;
+    color: #263b5e;
+    border: 1px solid #cbd5e1;
+}
+
+.calendar-nav-btn:hover {
+    background-color: #dce6f5;
+}
+
 .calendar-range-label {
     color: #555;
     font-size: 14px;
+    margin-left: auto;
 }
 
 .calendar-hint {
@@ -272,6 +321,60 @@ h3 {
 .calendar-status.is-error {
     background-color: #fdecea;
     color: #b71c1c;
+}
+
+.calendar-save-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    background-color: #fff8e6;
+    border: 1px solid #f0c36d;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    color: #7c5200;
+    font-weight: bold;
+}
+
+.calendar-save-actions {
+    display: flex;
+    gap: 10px;
+}
+
+#saveCalendarChangesBtn {
+    background-color: #299764;
+}
+
+#saveCalendarChangesBtn:hover {
+    background-color: #20794f;
+}
+
+#discardCalendarChangesBtn {
+    background-color: #777;
+}
+
+#discardCalendarChangesBtn:hover {
+    background-color: #555;
+}
+
+.calendar-card.is-pending-move {
+    border: 2px dashed #d97706;
+    border-left: 4px solid #d97706;
+    background-color: #fffcf5;
+}
+
+.calendar-pending-badge {
+    display: inline-block;
+    margin-left: 6px;
+    margin-top: 5px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    background-color: #fef3c7;
+    color: #b45309;
+    font-weight: bold;
 }
 
 .calendar-timetable-wrapper {
@@ -398,9 +501,92 @@ h3 {
     color: #1e7e34;
 }
 
-.calendar-empty {
-    text-align: center;
-    color: #999;
+/* 響應式：窄螢幕自動改為上下排列 */
+@media (max-width: 980px) {
+    .course-workspace.is-form-open {
+        grid-template-columns: 1fr;
+    }
+
+    .workspace-form {
+        position: static;
+        max-height: none;
+        order: -1;
+    }
+}
+
+@media (max-width: 600px) {
+    .header-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .toolbar {
+        flex-direction: column;
+    }
+
+    .toolbar button {
+        width: 100%;
+    }
+
+    #addCourseButton {
+        margin-left: 0;
+    }
+}
+/* 週行事曆：老師／教室篩選與即時衝堂紅框 */
+.calendar-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+.calendar-filter-bar label {
     font-size: 13px;
-    margin-top: 20px;
+    font-weight: bold;
+    color: #263b5e;
+}
+
+.calendar-filter-bar select {
+    padding: 7px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    background-color: #ffffff;
+}
+
+.calendar-conflict-banner {
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    border-radius: 8px;
+    background-color: #fef2f2;
+    border: 1px solid #f87171;
+    color: #b91c1c;
+    font-size: 13.5px;
+    font-weight: bold;
+}
+
+.calendar-card.is-conflict {
+    border: 2px solid #dc2626 !important;
+    border-left: 5px solid #dc2626 !important;
+    background-color: #fff5f5 !important;
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.12);
+}
+
+.calendar-conflict-badge {
+    display: inline-block;
+    margin-left: 6px;
+    margin-top: 5px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    background-color: #dc2626;
+    color: #ffffff;
+    font-weight: bold;
 }

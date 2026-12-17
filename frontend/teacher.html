@@ -1,11 +1,496 @@
-
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>教師首頁｜管院空間管理系統</title>
+    <link rel="stylesheet" href="css/common.css">
     <link rel="stylesheet" href="css/teacher.css">
+    <style>
+        .course-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .course-section-header h2 {
+            margin: 0;
+        }
+
+        .view-toggle-group {
+            display: inline-flex;
+            gap: 8px;
+        }
+
+        .view-toggle-btn {
+            background-color: #eef3f9;
+            color: #17365d;
+            border: 1px solid #cbd7e6;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .view-toggle-btn:hover {
+            background-color: #dce7f5;
+        }
+
+        .view-toggle-btn.is-active {
+            background-color: #17365d;
+            color: #ffffff;
+            border-color: #17365d;
+        }
+
+        .calendar-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            padding: 12px 14px;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+        }
+
+        .calendar-nav-btn {
+            background-color: #ffffff;
+            color: #17365d;
+            border: 1px solid #cbd5e1;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .calendar-nav-btn:hover {
+            background-color: #edf3fb;
+        }
+
+        .calendar-controls input[type="date"] {
+            width: auto;
+            padding: 5px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        .calendar-range-label {
+            margin-left: auto;
+            font-size: 13px;
+            font-weight: bold;
+            color: #334155;
+        }
+
+        .calendar-hint {
+            margin: 0 0 12px;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        /* 右下角懸浮操作與狀態區（避免推擠週課表造成頁面上下晃動） */
+        .calendar-floating-dock {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            z-index: 1200;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: min(440px, calc(100vw - 32px));
+        }
+
+        .calendar-save-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            background-color: #fffbeb;
+            border: 1px solid #f59e0b;
+            color: #92400e;
+            font-size: 13.5px;
+            font-weight: bold;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
+        }
+
+        .calendar-save-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        #saveCalendarChangesBtn {
+            background-color: #2e7d32;
+            color: #ffffff;
+            padding: 7px 14px;
+            font-size: 13px;
+        }
+
+        #saveCalendarChangesBtn:hover {
+            background-color: #256528;
+        }
+
+        #discardCalendarChangesBtn {
+            background-color: #64748b;
+            color: #ffffff;
+            padding: 7px 14px;
+            font-size: 13px;
+        }
+
+        #discardCalendarChangesBtn:hover {
+            background-color: #475569;
+        }
+
+        .calendar-status {
+            padding: 11px 15px;
+            border-radius: 10px;
+            background-color: #ecfdf5;
+            border: 1px solid #6ee7b7;
+            color: #065f46;
+            font-size: 13px;
+            font-weight: bold;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16);
+        }
+
+        .calendar-status.is-error {
+            background-color: #fef2f2;
+            border-color: #fca5a5;
+            color: #b91c1c;
+        }
+
+        .calendar-conflict-banner {
+            padding: 10px 14px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            background-color: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        /* 30 分鐘刻度時間軸週課表 */
+        .timeline-wrapper {
+            width: 100%;
+            overflow: auto;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background-color: #ffffff;
+            position: relative;
+        }
+
+        .timeline-grid {
+            min-width: 880px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .timeline-header {
+            position: sticky;
+            top: 0;
+            z-index: 25;
+            display: grid;
+            grid-template-columns: 72px repeat(7, minmax(115px, 1fr));
+            background-color: #17365d;
+            color: #ffffff;
+            border-bottom: 1px solid #122b4a;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+        }
+
+        .timeline-header-time {
+            position: sticky;
+            left: 0;
+            z-index: 26;
+            background-color: #122b4a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: bold;
+            padding: 10px 4px;
+            border-right: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        
+        
+
+    
+        .timeline-header-day {
+            text-align: center;
+            padding: 9px 6px;
+            font-size: 14px;
+            font-weight: bold;
+            border-right: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        .timeline-header-day:last-child {
+            border-right: none;
+        }
+
+        .timeline-header-day span {
+            display: block;
+            margin-top: 2px;
+            font-size: 12px;
+            font-weight: normal;
+            opacity: 0.88;
+        }
+
+        .timeline-body {
+            display: grid;
+            grid-template-columns: 72px repeat(7, minmax(115px, 1fr));
+        }
+
+        .timeline-time-axis {
+            position: sticky;
+            left: 0;
+            z-index: 20;
+            background-color: #f8fafc;
+            border-right: 1px solid #cbd5e1;
+        }
+
+        .timeline-time-label {
+            height: 26px;
+            box-sizing: border-box;
+            padding-right: 8px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: flex-end;
+            font-size: 12px;
+            color: #475569;
+            transform: translateY(-7px);
+        }
+
+        .timeline-time-label.is-hour {
+            font-weight: bold;
+            color: #1e293b;
+        }
+
+        .timeline-time-label.is-half {
+            font-size: 10.5px;
+            color: #94a3b8;
+        }
+
+        .timeline-day-col {
+            position: relative;
+            border-right: 1px solid #e2e8f0;
+            background-color: #ffffff;
+        }
+
+        .timeline-day-col:last-child {
+            border-right: none;
+        }
+        
+        .timeline-time-label:first-child {
+            transform: translateY(2px);
+        }
+
+        .timeline-slot {
+            height: 26px;
+            box-sizing: border-box;
+            border-bottom: 1px dashed #e2e8f0;
+            cursor: pointer;
+            position: relative;
+            transition: background-color 0.12s ease;
+        }
+
+        .timeline-slot.is-hour-end {
+            border-bottom: 1px solid #cbd5e1;
+        }
+
+        .timeline-slot:hover {
+            background-color: #eff6ff;
+        }
+
+        .timeline-slot:hover::after {
+            content: "＋ " attr(data-time);
+            position: absolute;
+            left: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 11px;
+            font-weight: bold;
+            color: #2563eb;
+            pointer-events: none;
+        }
+
+        .timeline-slot.drag-over {
+            background-color: #dbeafe;
+            outline: 2px dashed #2563eb;
+            outline-offset: -2px;
+        }
+
+        .timeline-slot.drag-over::after {
+            content: "放置於 " attr(data-time);
+            position: absolute;
+            left: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 11px;
+            font-weight: bold;
+            color: #1d4ed8;
+            pointer-events: none;
+        }
+
+        .timeline-event {
+            position: absolute;
+            z-index: 5;
+            box-sizing: border-box;
+            padding: 4px 6px;
+            border-radius: 6px;
+            background-color: #e8f1fc;
+            border: 1px solid #bfdbfe;
+            border-left: 4px solid #17365d;
+            overflow: hidden;
+            cursor: grab;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+            transition: box-shadow 0.12s ease, opacity 0.12s ease;
+        }
+
+        .timeline-event:active {
+            cursor: grabbing;
+        }
+
+        .timeline-event.dragging {
+            opacity: 0.45;
+        }
+
+        .timeline-grid.is-dragging-active .timeline-event {
+            pointer-events: none;
+        }
+
+        .timeline-event:hover {
+            z-index: 15;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+        }
+
+        .timeline-event.is-single {
+            background-color: #fef6e7;
+            border-color: #fde68a;
+            border-left-color: #d97706;
+        }
+
+        .timeline-event.is-pending-move {
+            background-color: #fffbeb;
+            border: 1px dashed #d97706;
+            border-left: 4px solid #d97706;
+        }
+
+        .timeline-event.is-conflict {
+            background-color: #fef2f2;
+            border: 1px solid #ef4444;
+            border-left: 4px solid #dc2626;
+        }
+
+        .timeline-event-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 3px;
+        }
+
+        .timeline-event-time {
+            font-size: 11px;
+            font-weight: bold;
+            color: #17365d;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+
+        .timeline-event.is-single .timeline-event-time {
+            color: #b45309;
+        }
+
+        .timeline-event-title {
+            font-size: 12.5px;
+            font-weight: bold;
+            color: #0f172a;
+            line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .timeline-event-meta {
+            font-size: 11px;
+            color: #475569;
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .timeline-event-badges {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            flex-shrink: 0;
+        }
+
+        .calendar-badge {
+            display: inline-block;
+            padding: 0 5px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: bold;
+            line-height: 1.45;
+            background-color: rgba(23, 54, 93, 0.12);
+            color: #17365d;
+        }
+
+        .timeline-event.is-single .calendar-badge {
+            background-color: rgba(217, 119, 6, 0.16);
+            color: #b45309;
+        }
+
+        .calendar-pending-badge {
+            display: inline-block;
+            padding: 0 5px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: bold;
+            line-height: 1.45;
+            background-color: #f59e0b;
+            color: #ffffff;
+        }
+
+        .calendar-conflict-badge {
+            display: inline-block;
+            padding: 0 5px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: bold;
+            line-height: 1.45;
+            background-color: #dc2626;
+            color: #ffffff;
+        }
+
+        .form-action-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .danger-btn {
+            background-color: #c62828;
+            color: #ffffff;
+        }
+
+        .danger-btn:hover {
+            background-color: #a51f1f;
+        }
+    </style>
 </head>
 <body>
 
@@ -28,7 +513,7 @@
         <section class="module-section">
             <div class="module-card">
                 <h3>我的課程</h3>
-                <p>查看目前已建立的課程資料。</p>
+                <p>以週課表或清單查看目前已建立的課程資料。</p>
                 <button id="showCoursesButton">查看課程</button>
             </div>
 
@@ -51,7 +536,7 @@
             </div>
         </section>
 
-        <!-- 新增課程表單 -->
+        <!-- 新增 / 修改課程表單 -->
         <section id="courseFormSection" hidden>
             <h2>新增課程</h2>
 
@@ -123,14 +608,26 @@
                 >
                 <datalist id="spacesDatalist"></datalist>
 
-                <button type="submit">送出課程</button>
-                <button type="button" id="cancelCourseButton">取消</button>
+                <div class="form-action-row">
+                    <button type="submit">送出課程</button>
+                    <button type="button" id="deleteEditingCourseButton" class="danger-btn" hidden>刪除此課程</button>
+                    <button type="button" id="cancelCourseButton">取消</button>
+                </div>
             </form>
         </section>
 
+        <!-- 我的課程（週課表 / 清單切換） -->
         <section id="courseSection">
-            <h2>我的課程清單</h2>
-            <div id="courseList">載入中...</div>
+            <div class="course-section-header">
+                <h2>我的課程</h2>
+                <div class="view-toggle-group">
+                    <button type="button" id="timetableViewBtn" class="view-toggle-btn is-active">週課表</button>
+                    <button type="button" id="listViewBtn" class="view-toggle-btn">清單檢視</button>
+                </div>
+            </div>
+
+            <div id="teacherCalendarContainer">載入課程中...</div>
+            <div id="courseList" hidden>載入中...</div>
         </section>
     </main>
 

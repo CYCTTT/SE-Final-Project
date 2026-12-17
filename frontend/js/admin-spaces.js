@@ -110,10 +110,6 @@ function isSystemField(name) {
     ].includes(name.toLowerCase());
 }
 
-
-// -------------------------
-// 管理員身分檢查
-// -------------------------
 async function checkAdmin() {
     const userData = await apiRequest("/auth/me");
 
@@ -123,8 +119,8 @@ async function checkAdmin() {
         throw new Error("目前帳號不是管理員，無法使用此頁面。");
     }
 
-    welcomeMessage.textContent =
-        `管理員：${user.username || user.email || "管理員"}`;
+    initGlobalHeader(user);
+    welcomeMessage.textContent = formatWelcomeText(user);
 }
 
 

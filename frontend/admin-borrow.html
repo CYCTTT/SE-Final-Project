@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>借用審核管理｜管院空間管理系統</title>
+    <link rel="stylesheet" href="css/common.css">
     <link rel="stylesheet" href="css/admin-borrow.css">
 </head>
 <body>
@@ -21,32 +22,89 @@
 
     <main>
         <div class="page-header">
-            <div>
-                <h2>空間與物品借用審核</h2>
-                <p>審核使用者的空間預約與物品借用申請、登記歸還，並管理可借用資源。</p>
-            </div>
+            <h2>空間與物品借用審核</h2>
+            <p>審核使用者的空間預約與物品借用申請、登記領用與歸還，並管理可借用資源。</p>
         </div>
 
-        <!-- 區塊一：借用申請審核 -->
-        <section class="content-card">
+        <!-- 頂部主分頁 -->
+        <div class="main-tabs">
+            <button type="button" class="main-tab-btn is-active" data-tab="requests">
+                借用申請審核
+                <span id="pendingTabBadge" class="tab-count-badge is-alert" hidden>0</span>
+            </button>
+            <button type="button" class="main-tab-btn" data-tab="spaces">
+                可借用空間管理
+                <span id="spacesTabCount" class="tab-count-badge">0</span>
+            </button>
+            <button type="button" class="main-tab-btn" data-tab="items">
+                可借用物品管理
+                <span id="itemsTabCount" class="tab-count-badge">0</span>
+            </button>
+        </div>
+
+        <!-- 分頁一：借用申請審核 -->
+        <section id="requestsTabPanel" class="content-card">
             <div class="section-header">
                 <h3>借用申請清單</h3>
-                <div class="filter-bar">
-                    <select id="statusFilter">
-                        <option value="pending">僅顯示待審核</option>
-                        <option value="all">全部狀態</option>
-                        <option value="cancel_requested">取消審核中</option>
-                        <option value="approved">已核准</option>
-                        <option value="rejected">已駁回</option>
-                        <option value="returned">已歸還</option>
-                        <option value="cancelled">已取消</option>
-                    </select>
+                <button id="refreshRequestsButton" type="button">重新整理</button>
+            </div>
+
+            <!-- 狀態快速頁籤 -->
+            <div class="status-tabs">
+                <button type="button" class="status-tab-btn is-active" data-status="pending">
+                    待審核 <span class="status-count" data-count-for="pending">0</span>
+                </button>
+                <button type="button" class="status-tab-btn" data-status="cancel_requested">
+                    取消審核中 <span class="status-count" data-count-for="cancel_requested">0</span>
+                </button>
+                <button type="button" class="status-tab-btn" data-status="approved">
+                    已核准（待領用） <span class="status-count" data-count-for="approved">0</span>
+                </button>
+                <button type="button" class="status-tab-btn" data-status="borrowed">
+                    已領用（借出中） <span class="status-count" data-count-for="borrowed">0</span>
+                </button>
+                <button type="button" class="status-tab-btn" data-status="returned">
+                    已歸還 <span class="status-count" data-count-for="returned">0</span>
+                </button>
+                <button type="button" class="status-tab-btn" data-status="rejected">
+                    已駁回 <span class="status-count" data-count-for="rejected">0</span>
+                </button>
+                <button type="button" class="status-tab-btn" data-status="cancelled">
+                    已取消 <span class="status-count" data-count-for="cancelled">0</span>
+                </button>
+                <button type="button" class="status-tab-btn" data-status="all">
+                    全部 <span class="status-count" data-count-for="all">0</span>
+                </button>
+            </div>
+
+            <!-- 多條件篩選面板 -->
+            <div class="filter-panel">
+                <div class="filter-field">
+                    <label for="typeFilter">借用類型</label>
                     <select id="typeFilter">
                         <option value="all">全部類型</option>
                         <option value="space">僅空間</option>
                         <option value="item">僅物品</option>
                     </select>
-                    <button id="refreshRequestsButton" type="button">重新整理</button>
+                </div>
+
+                <div class="filter-field">
+                    <label for="dateFromFilter">起始日期</label>
+                    <input type="date" id="dateFromFilter">
+                </div>
+
+                <div class="filter-field">
+                    <label for="dateToFilter">結束日期</label>
+                    <input type="date" id="dateToFilter">
+                </div>
+
+                <div class="filter-field filter-field-grow">
+                    <label for="searchInput">關鍵字搜尋</label>
+                    <input type="text" id="searchInput" placeholder="搜尋編號、申請人、項目代碼或借用事由...">
+                </div>
+
+                <div class="filter-actions">
+                    <button type="button" id="resetFiltersButton" class="secondary-btn">清除條件</button>
                 </div>
             </div>
 
@@ -73,8 +131,8 @@
             </div>
         </section>
 
-        <!-- 區塊二：可借用空間管理 -->
-        <section class="content-card">
+        <!-- 分頁二：可借用空間管理 -->
+        <section id="spacesTabPanel" class="content-card" hidden>
             <div class="section-header">
                 <h3>可借用空間管理</h3>
                 <button id="refreshResourcesButton" type="button" class="secondary-btn">重新載入資源</button>
@@ -109,10 +167,11 @@
             </div>
         </section>
 
-        <!-- 區塊三：可借用物品管理 -->
-        <section class="content-card">
+        <!-- 分頁三：可借用物品管理 -->
+        <section id="itemsTabPanel" class="content-card" hidden>
             <div class="section-header">
                 <h3>可借用物品管理</h3>
+                <button id="refreshItemsButton" type="button" class="secondary-btn">重新載入資源</button>
             </div>
 
             <form id="createItemForm" class="inline-form">
@@ -143,6 +202,25 @@
             </div>
         </section>
     </main>
+
+    <!-- 審核／領用／歸還彈窗 -->
+    <div id="reviewModalBackdrop" class="modal-backdrop" hidden>
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="reviewModalTitle">
+            <div id="reviewModalHeader" class="modal-header">
+                <h3 id="reviewModalTitle">審核申請</h3>
+                <button type="button" id="closeReviewModalBtn" class="modal-close-btn" aria-label="關閉">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="reviewModalSummary" class="review-summary"></div>
+                <label for="reviewNoteInput" class="modal-label">管理員備註（選填）</label>
+                <textarea id="reviewNoteInput" rows="3" placeholder="可輸入審核意見、領取注意事項或駁回原因..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="cancelReviewModalBtn" class="secondary-btn">取消</button>
+                <button type="button" id="confirmReviewModalBtn">確認送出</button>
+            </div>
+        </div>
+    </div>
 
     <script src="js/common.js"></script>
     <script src="js/admin-borrow.js"></script>

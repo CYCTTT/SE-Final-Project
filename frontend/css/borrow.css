@@ -1,59 +1,6 @@
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    font-family: "Microsoft JhengHei", sans-serif;
-    background-color: #f0f3f8;
-    color: #333;
-}
-
-header {
-    background-color: #17365d;
-    color: white;
-    padding: 18px 30px;
-}
-
-.header-content {
-    max-width: 1140px;
-    margin: auto;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 15px;
-}
-
-header h1 {
-    margin: 0;
-    font-size: 24px;
-}
-
-.user-info {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-button {
-    padding: 9px 16px;
-    border: none;
-    border-radius: 6px;
-    background-color: #315b8a;
-    color: white;
-    font-size: 14px;
-    cursor: pointer;
-}
-
-button:hover:not(:disabled) {
-    background-color: #416fa2;
-}
-
-button:disabled {
-    background-color: #aaa;
-    cursor: not-allowed;
-}
-
+/* =========================================================
+   空間與物品預約借用頁專屬樣式（搭配 css/common.css 使用）
+   ========================================================= */
 .secondary-btn {
     background-color: #546e8a;
 }
@@ -64,39 +11,13 @@ button:disabled {
 
 .danger-btn {
     background-color: #c62828;
+    color: #ffffff;
+    transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
 .danger-btn:hover:not(:disabled) {
     background-color: #a51f1f;
-}
-
-main {
-    max-width: 1140px;
-    margin: 32px auto;
-    padding: 0 20px;
-}
-
-.page-header {
-    margin-bottom: 22px;
-}
-
-.page-header h2 {
-    margin: 0 0 8px;
-    color: #17365d;
-    font-size: 28px;
-}
-
-.page-header p {
-    margin: 0;
-    color: #666;
-}
-
-.content-card {
-    padding: 24px;
-    background-color: white;
-    border-radius: 10px;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
-    margin-bottom: 24px;
+    transform: translateY(-1px);
 }
 
 .section-header {
@@ -124,10 +45,15 @@ main {
     color: #17365d;
 }
 
+.tab-btn:hover:not(.active),
+.catalog-tab:hover:not(.active) {
+    background-color: #d3e0ee;
+}
+
 .tab-btn.active,
 .catalog-tab.active {
     background-color: #17365d;
-    color: white;
+    color: #ffffff;
 }
 
 .borrow-form {
@@ -166,7 +92,6 @@ main {
     border: 1px solid #cbd5e1;
     border-radius: 6px;
     font-size: 14px;
-    font-family: inherit;
 }
 
 .info-box {
@@ -266,6 +191,7 @@ td {
 th {
     background-color: #edf2f8;
     color: #17365d;
+    white-space: nowrap;
 }
 
 .badge {
@@ -274,16 +200,28 @@ th {
     border-radius: 999px;
     font-size: 12px;
     font-weight: bold;
+    white-space: nowrap;
 }
 
-.badge-pending {
+.badge-pending,
+.badge-cancel_requested {
     background-color: #fff3cd;
     color: #856404;
+}
+
+.badge-cancel_requested {
+    border: 1px solid #ffe08a;
 }
 
 .badge-approved {
     background-color: #d4edda;
     color: #155724;
+}
+
+.badge-borrowed {
+    background-color: #ffedd5;
+    color: #9a3412;
+    border: 1px solid #fdba74;
 }
 
 .badge-rejected {
@@ -310,46 +248,4 @@ th {
     .form-grid {
         grid-template-columns: 1fr;
     }
-
-    .header-content {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-}
-/* ===== 借用取消流程樣式 ===== */
-
-/* 取消審核中 */
-.badge-cancel_requested {
-    background-color: #fff3cd;
-    color: #856404;
-    border: 1px solid #ffe08a;
-}
-
-/* 使用者取消申請按鈕 */
-.danger-btn {
-    background-color: #c62828;
-    color: white;
-}
-
-.danger-btn:hover {
-    background-color: #a51f1f;
-}
-
-/* 管理員操作按鈕間距 */
-.approve-button,
-.reject-button {
-    margin: 3px;
-}
-
-/* 按鈕互動效果 */
-.danger-btn,
-.approve-button,
-.reject-button {
-    transition: background-color 0.2s ease, transform 0.2s ease;
-}
-
-.danger-btn:hover,
-.approve-button:hover,
-.reject-button:hover {
-    transform: translateY(-1px);
 }

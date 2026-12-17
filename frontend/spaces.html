@@ -1,11 +1,10 @@
-
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>管院空間查詢系統</title>
-
+  <title>管院空間查詢｜管院空間管理系統</title>
+  <link rel="stylesheet" href="css/common.css">
   <!-- Pannellum：360° 全景瀏覽套件 -->
   <link
     rel="stylesheet"
@@ -14,42 +13,6 @@
   <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.7/build/pannellum.js"></script>
 
   <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-      background: #f4f6f9;
-      color: #263445;
-    }
-
-    header {
-      background: #183b56;
-      color: white;
-      padding: 28px 7%;
-    }
-
-    header h1 { margin: 0 0 8px; font-size: 28px; }
-    header p { margin: 0; color: #d8e4ed; }
-
-    nav {
-      background: white;
-      padding: 14px 7%;
-      border-bottom: 1px solid #e5e9ef;
-    }
-
-    nav a {
-      color: #183b56;
-      text-decoration: none;
-      font-weight: bold;
-    }
-
-    main {
-      max-width: 1200px;
-      margin: 30px auto;
-      padding: 0 20px;
-    }
-
     .notice {
       background: #fff8e8;
       border: 1px solid #f0dfb8;
@@ -71,7 +34,7 @@
 
     .section-heading h2 {
       margin: 0;
-      color: #183b56;
+      color: #17365d;
       font-size: 22px;
     }
 
@@ -91,9 +54,9 @@
     .floor-tab:hover { border-color: #426b89; }
 
     .floor-tab.active {
-      background: #183b56;
+      background: #17365d;
       color: white;
-      border-color: #183b56;
+      border-color: #17365d;
     }
 
     .floor-plan-shell {
@@ -135,7 +98,7 @@
       z-index: 2;
       border: 2px solid white;
       border-radius: 7px;
-      background: #183b56;
+      background: #17365d;
       color: white;
       min-width: 43px;
       min-height: 25px;
@@ -172,7 +135,7 @@
       margin: 28px 0 18px;
     }
 
-    .summary strong { color: #183b56; font-size: 20px; }
+    .summary strong { color: #17365d; font-size: 20px; }
 
     .filters {
       display: grid;
@@ -181,7 +144,8 @@
       margin-bottom: 24px;
     }
 
-    input, select {
+    .filters input,
+    .filters select {
       width: 100%;
       padding: 12px;
       border: 1px solid #d5dce4;
@@ -191,7 +155,8 @@
       color: #263445;
     }
 
-    input:focus, select:focus {
+    .filters input:focus,
+    .filters select:focus {
       outline: 2px solid #7da6c5;
       border-color: #426b89;
     }
@@ -239,7 +204,7 @@
     .room-code {
       font-size: 21px;
       font-weight: bold;
-      color: #183b56;
+      color: #17365d;
       margin-bottom: 8px;
     }
 
@@ -274,7 +239,7 @@
       justify-content: center;
       align-items: center;
       padding: 20px;
-      z-index: 10;
+      z-index: 1250;
     }
 
     .modal.show { display: flex; }
@@ -296,7 +261,7 @@
       margin-bottom: 18px;
     }
 
-    .modal-header h2 { margin: 0; color: #183b56; }
+    .modal-header h2 { margin: 0; color: #17365d; }
 
     .close {
       border: none;
@@ -304,6 +269,11 @@
       font-size: 28px;
       cursor: pointer;
       color: #65717d;
+    }
+
+    .close:hover {
+      background: none;
+      color: #17365d;
     }
 
     .detail-row {
@@ -327,7 +297,7 @@
       border: none;
       border-radius: 8px;
       padding: 11px 18px;
-      background: #183b56;
+      background: #17365d;
       color: white;
       font-size: 15px;
       font-weight: bold;
@@ -341,7 +311,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      z-index: 20;
+      z-index: 1300;
       background: rgba(0, 0, 0, .78);
       justify-content: center;
       align-items: center;
@@ -369,7 +339,7 @@
 
     .panorama-header h2 {
       margin: 0;
-      color: #183b56;
+      color: #17365d;
       font-size: 20px;
     }
 
@@ -380,6 +350,11 @@
       font-size: 30px;
       line-height: 1;
       cursor: pointer;
+    }
+
+    .panorama-close:hover {
+      background: none;
+      color: #17365d;
     }
 
     #panoramaViewer {
@@ -401,7 +376,7 @@
     .photo-section { margin-top: 22px; }
 
     .photo-section h3 {
-      color: #183b56;
+      color: #17365d;
       font-size: 17px;
       margin: 20px 0 10px;
     }
@@ -415,7 +390,7 @@
 
     .photo-toolbar button {
       border: 1px solid #d5dce4;
-      background: #183b56;
+      background: #17365d;
       color: white;
       padding: 9px 14px;
       border-radius: 7px;
@@ -488,7 +463,6 @@
 
     @media (max-width: 550px) {
       .space-grid, .filters { grid-template-columns: 1fr; }
-      header h1 { font-size: 23px; }
       .modal-content { padding: 18px; }
       .floor-tab { flex: 1; padding: 9px 10px; }
       .room-marker {
@@ -508,15 +482,21 @@
 <body>
 
 <header>
-  <h1>管理學院空間查詢系統</h1>
-  <p>提供管理學院教室與公共空間資訊查詢</p>
+  <div class="header-content">
+    <h1>管院空間管理系統</h1>
+    <div class="user-info">
+      <span id="welcomeMessage">訪客模式</span>
+      <button type="button" id="backButton">返回首頁</button>
+      <button type="button" id="logoutButton" hidden>登出</button>
+    </div>
+  </div>
 </header>
 
-<nav>
-  <a href="login.html" id="backHomeLink">返回首頁</a>
-</nav>
-
 <main>
+  <div class="page-header">
+    <h2>管院空間查詢</h2>
+    <p>提供管理學院教室與公共空間資訊、樓層平面圖與 360° 全景查詢。</p>
+  </div>
 
   <div class="notice">
     本頁空間基本資料參考學校提供的教室空間資訊。
@@ -646,30 +626,37 @@
   </div>
 </div>
 
-<footer>管理學院空間查詢系統</footer>
+<footer>管院空間管理系統</footer>
 
+<script src="js/common.js"></script>
 <script>
 "use strict";
 
-// =========================
-// API 設定
-// =========================
+initPublicHeader();
 
-const API_BASE = `http://${location.hostname || "127.0.0.1"}:8000`;
+const API_BASE = API_URL;
 
 let spaces = [];
 let selectedPlanFloor = "1F";
 
 // =========================
-// 返回首頁：依照登入身分決定
+// 返回首頁與登入狀態：依照登入身分決定
 // =========================
 
-async function setupBackHomeLink() {
-    const backHomeLink = document.getElementById("backHomeLink");
+async function setupUserHeader() {
+    const welcomeMessage = document.getElementById("welcomeMessage");
+    const backButton = document.getElementById("backButton");
+    const logoutButton = document.getElementById("logoutButton");
 
-    if (!backHomeLink) return;
+    let homeHref = "index.html";
 
-    backHomeLink.href = "login.html";
+    if (backButton) {
+        backButton.addEventListener("click", () => {
+            location.href = homeHref;
+        });
+    }
+
+    setupLogout(logoutButton);
 
     try {
         const response = await fetch(`${API_BASE}/auth/me`, {
@@ -683,21 +670,23 @@ async function setupBackHomeLink() {
         if (!response.ok) return;
 
         const user = await response.json();
+        homeHref = getHomeByRole(user.role);
 
-        if (user.role === "admin") {
-            backHomeLink.href = "admin.html";
-        } else if (user.role === "teacher") {
-            backHomeLink.href = "teacher.html";
-        } else if (user.role === "user") {
-            backHomeLink.href = "user.html";
+        if (welcomeMessage) {
+            welcomeMessage.textContent = formatWelcomeText(user);
         }
-
+        if (backButton) {
+            backButton.textContent = user.role === "admin" ? "返回管理員首頁" : "返回首頁";
+        }
+        if (logoutButton) {
+            logoutButton.hidden = false;
+        }
     } catch (error) {
         console.error("取得登入者身分失敗：", error);
     }
 }
 
-setupBackHomeLink();
+setupUserHeader();
 
 // =========================
 // DOM 元素
@@ -739,7 +728,6 @@ let panoramaViewer = null;
 // =========================
 // 平面圖與教室位置
 // =========================
-
 
 const floorPlans = {
   "B1": {
@@ -1428,8 +1416,6 @@ async function showDetails(space) {
   modalTitle.textContent = space.code;
   modalDetails.replaceChildren();
 
-  // 只顯示一般使用者需要的基本資訊
-  // 不再列出資料庫的其他內部欄位
   const rows = [
     ["空間編號", space.code],
     ["空間名稱", space.name],
@@ -1494,7 +1480,109 @@ async function showDetails(space) {
   });
 
   modalDetails.appendChild(borrowButton);
+  // 當日佔用時段（已排課／已預約）
+  const scheduleBox = document.createElement("div");
+  scheduleBox.style.marginTop = "16px";
+  scheduleBox.style.padding = "12px 14px";
+  scheduleBox.style.background = "#f8fafc";
+  scheduleBox.style.border = "1px solid #e2e8f0";
+  scheduleBox.style.borderRadius = "10px";
 
+  const scheduleHeader = document.createElement("div");
+  scheduleHeader.style.display = "flex";
+  scheduleHeader.style.justifyContent = "space-between";
+  scheduleHeader.style.alignItems = "center";
+  scheduleHeader.style.flexWrap = "wrap";
+  scheduleHeader.style.gap = "8px";
+  scheduleHeader.style.marginBottom = "8px";
+
+  const scheduleTitle = document.createElement("strong");
+  scheduleTitle.style.color = "#17365d";
+  scheduleTitle.textContent = "查詢教室使用時段";
+
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+  const datePicker = document.createElement("input");
+  datePicker.type = "date";
+  datePicker.value = todayStr;
+  datePicker.style.padding = "5px 8px";
+  datePicker.style.border = "1px solid #cbd5e1";
+  datePicker.style.borderRadius = "6px";
+
+  scheduleHeader.append(scheduleTitle, datePicker);
+
+  const scheduleList = document.createElement("ul");
+  scheduleList.style.margin = "0";
+  scheduleList.style.paddingLeft = "20px";
+  scheduleList.style.lineHeight = "1.7";
+  scheduleList.style.color = "#334155";
+  scheduleList.style.fontSize = "14px";
+
+  scheduleBox.append(scheduleHeader, scheduleList);
+  modalDetails.appendChild(scheduleBox);
+
+  async function loadSpaceSchedule() {
+    if (!space.id) {
+      scheduleList.innerHTML = "<li>無法取得空間編號。</li>";
+      return;
+    }
+    scheduleList.innerHTML = "<li>載入使用時段中...</li>";
+    try {
+      const params = new URLSearchParams({
+        target_type: "space",
+        target_id: String(space.id),
+        borrow_date: datePicker.value
+      });
+      const res = await fetch(`${API_BASE}/borrow/availability?${params.toString()}`, {
+        credentials: "include"
+      });
+      if (res.status === 401 || res.status === 403) {
+        scheduleList.innerHTML = "<li>請先登入後查看該教室的已排課與預約時段。</li>";
+        return;
+      }
+      if (!res.ok) {
+        scheduleList.innerHTML = "<li>暫時無法載入使用時段。</li>";
+        return;
+      }
+      const data = await res.json();
+      const statusMap = {
+        pending: "預約審核中",
+        approved: "已核准預約",
+        borrowed: "借用中",
+        cancel_requested: "取消審核中"
+      };
+      const items = [
+        ...(data.course_slots || []).map(c => ({
+          start: c.start_time,
+          text: `${c.start_time} - ${c.end_time}｜課程：${c.course_name}（${c.teacher_name}）`
+        })),
+        ...(data.booked_slots || []).map(b => ({
+          start: b.start_time,
+          text: `${b.start_time} - ${b.end_time}｜${statusMap[b.status] || b.status}`
+        }))
+      ].sort((a, b) => a.start.localeCompare(b.start));
+
+      scheduleList.replaceChildren();
+      if (items.length === 0) {
+        const li = document.createElement("li");
+        li.textContent = "當日目前無排課或預約紀錄。";
+        scheduleList.appendChild(li);
+      } else {
+        items.forEach(item => {
+          const li = document.createElement("li");
+          li.textContent = item.text;
+          scheduleList.appendChild(li);
+        });
+      }
+    } catch (err) {
+      scheduleList.innerHTML = "<li>載入使用時段失敗。</li>";
+    }
+  }
+
+  datePicker.addEventListener("change", loadSpaceSchedule);
+  loadSpaceSchedule();
+  
   // 一般空間照片
   photoArea.replaceChildren();
 
@@ -1687,7 +1775,6 @@ capacityFilter.addEventListener("change", renderSpaces);
 // =========================
 
 loadSpaces();
-
 </script>
 
 </body>

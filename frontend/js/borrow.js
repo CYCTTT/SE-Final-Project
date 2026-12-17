@@ -3,6 +3,7 @@
 const STATUS_LABELS = {
     pending: "審核中",
     approved: "已核准",
+    borrowed: "已領用（借出中）",
     cancel_requested: "取消審核中",
     rejected: "已駁回",
     cancelled: "已取消",
@@ -61,7 +62,7 @@ async function checkLogin() {
         return false;
     }
     currentUser = user;
-    welcomeMessage.textContent = `您好，${currentUser.username}`;
+    welcomeMessage.textContent = formatWelcomeText(currentUser);
     return true;
 }
 
@@ -180,22 +181,27 @@ async function checkSlotAvailability() {
         }
 
         const courseSlots = Array.isArray(data.course_slots) ? data.course_slots : [];
+        const combinedSlots = [
+            ...data.booked_slots.map(slot => ({
+                start_time: slot.start_time,
+                end_time: slot.end_time,
+                text: `${slot.start_time} - ${slot.end_time}（${STATUS_LABELS[slot.status] || slot.status}${currentTargetType === "item" ? `，數量 ${slot.quantity}` : ""}）`
+            })),
+            ...courseSlots.map(course => ({
+                start_time: course.start_time,
+                end_time: course.end_time,
+                text: `${course.start_time} - ${course.end_time}（已排課：${course.course_name} / ${course.teacher_name}）`
+            }))
+        ].sort((a, b) => a.start_time.localeCompare(b.start_time));
 
-        if (data.booked_slots.length === 0 && courseSlots.length === 0) {
+        if (combinedSlots.length === 0) {
             const li = document.createElement("li");
             li.textContent = "該日目前尚無任何預約、借用或排課紀錄。";
             bookedSlotsList.appendChild(li);
         } else {
-            data.booked_slots.forEach(slot => {
+            combinedSlots.forEach(item => {
                 const li = document.createElement("li");
-                const statusText = STATUS_LABELS[slot.status] || slot.status;
-                const qtyText = currentTargetType === "item" ? `，數量 ${slot.quantity}` : "";
-                li.textContent = `${slot.start_time} - ${slot.end_time}（${statusText}${qtyText}）`;
-                bookedSlotsList.appendChild(li);
-            });
-            courseSlots.forEach(course => {
-                const li = document.createElement("li");
-                li.textContent = `${course.start_time} - ${course.end_time}（已排課：${course.course_name} / ${course.teacher_name}）`;
+                li.textContent = item.text;
                 bookedSlotsList.appendChild(li);
             });
         }
@@ -212,8 +218,13 @@ async function checkSlotAvailability() {
                 availabilityResult.textContent = `剩餘可用數量僅 ${data.available_quantity}，不足您填寫的 ${requestedQty}。`;
             }
         } else if (data.is_available === false) {
+            const hitCourse = courseSlots.find(c =>
+                startTime && endTime && c.start_time < endTime && c.end_time > startTime
+            );
             availabilityResult.className = "availability-status conflict";
-            availabilityResult.textContent = "該時段已被佔用或項目目前未開放，請改選其他時段。";
+            availabilityResult.textContent = hitCourse
+                ? `該時段與已排定課程「${hitCourse.course_name}」（${hitCourse.start_time}-${hitCourse.end_time}）衝突，無法借用。`
+                : "該時段已被佔用或項目目前未開放，請改選其他時段。";
         }
     } catch (error) {
         availabilityResult.className = "availability-status conflict";
@@ -473,6 +484,9 @@ targetSelect.addEventListener("change", () => {
 });
 
 borrowDateInput.addEventListener("change", checkSlotAvailability);
+startTimeInput.addEventListener("change", checkSlotAvailability);
+endTimeInput.addEventListener("change", checkSlotAvailability);
+quantityInput.addEventListener("change", checkSlotAvailability);
 checkAvailabilityButton.addEventListener("click", checkSlotAvailability);
 
 searchCatalogButton.addEventListener("click", async () => {

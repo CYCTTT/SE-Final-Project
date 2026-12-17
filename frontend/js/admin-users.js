@@ -15,7 +15,7 @@ async function checkAdmin() {
         return false;
     }
 
-    welcomeMessage.textContent = `管理員您好，${data.username}`;
+    welcomeMessage.textContent = formatWelcomeText(currentUser);
     return true;
 }
 

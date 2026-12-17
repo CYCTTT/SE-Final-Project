@@ -312,7 +312,7 @@ def _check_capacity_or_raise(
         if target_type == "space":
             raise HTTPException(
                 status_code=409,
-                detail=f"{conflict_prefix}該空間於此時段已有預約，請選擇其他時段",
+                detail=f"{conflict_prefix}該空間於此時段已有預約或借出，請選擇其他時段",
             )
         remaining = max(0, total_qty - used_qty)
         raise HTTPException(
@@ -453,6 +453,7 @@ def list_spaces(
 
     return [_serialize_space(row) for row in rows]
 
+
 # -------------------------
 # 訪客公開查詢管院空間
 # -------------------------
@@ -463,7 +464,6 @@ def list_public_spaces(
     min_capacity: Optional[int] = Query(default=None, ge=1),
     keyword: Optional[str] = Query(default=None),
 ):
-    # 只顯示啟用中的空間，不限制是否可借用
     conditions = ["status = 'active'"]
     params: list = []
 
@@ -503,6 +503,7 @@ def list_public_spaces(
             rows = cur.fetchall()
 
     return [_serialize_space(row) for row in rows]
+
 
 @router.get("/items")
 def list_items(
@@ -559,6 +560,7 @@ def check_availability(
         raise HTTPException(status_code=400, detail="結束時間必須晚於開始時間")
 
     fk_col = TARGET_CONFIG[target_type]["fk_col"]
+    occupying_statuses = ("pending", "approved", "borrowed", "cancel_requested")
 
     with get_connection() as conn:
         with conn.cursor() as cur:
@@ -570,7 +572,7 @@ def check_availability(
                 WHERE target_type = %s
                   AND {fk_col} = %s
                   AND borrow_date = %s
-                  AND status IN ('pending', 'approved')
+                  AND status IN ('pending', 'approved', 'borrowed')
                 ORDER BY start_time ASC
                 """,
                 (target_type, target_id, borrow_date),
@@ -596,7 +598,7 @@ def check_availability(
                     borrow_date=borrow_date,
                     start_time=start_time,
                     end_time=end_time,
-                    statuses=("pending", "approved"),
+                    statuses=occupying_statuses,
                 )
                 available_quantity = max(0, target["total_quantity"] - used_qty)
                 has_course_conflict = False
@@ -681,7 +683,7 @@ def create_borrow_request(
                 start_time=data.start_time,
                 end_time=data.end_time,
                 requested_qty=data.quantity,
-                statuses=("pending", "approved"),
+                statuses=("pending", "approved", "borrowed", "cancel_requested"),
             )
             if data.target_type == "space":
                 _check_course_conflict_or_raise(
@@ -765,7 +767,6 @@ def get_my_requests(
 
 
 @router.patch("/requests/{request_id}/cancel")
-
 def cancel_my_request(
     request_id: int,
     user: dict = Depends(get_current_user),
@@ -782,7 +783,7 @@ def cancel_my_request(
                     updated_at = NOW()
                 WHERE id = %s
                   AND user_id = %s
-                  AND status IN ('pending', 'approved')
+                  AND status IN ('pending', 'approved', 'cancel_requested')
                 RETURNING id, status
                 """,
                 (request_id, user["user_id"]),
@@ -792,7 +793,7 @@ def cancel_my_request(
     if not updated:
         raise HTTPException(
             status_code=404,
-            detail="找不到可取消的借用紀錄，或此申請已提出取消需求",
+            detail="找不到可取消的借用紀錄，或此申請已領用／提出取消需求",
         )
 
     if updated[1] == "cancelled":
@@ -846,7 +847,13 @@ def admin_list_requests(
                 LEFT JOIN borrowable_items i ON br.item_id = i.id
                 {where_sql}
                 ORDER BY
-                    CASE WHEN br.status = 'pending' THEN 0 ELSE 1 END,
+                    CASE br.status
+                        WHEN 'pending' THEN 0
+                        WHEN 'cancel_requested' THEN 1
+                        WHEN 'approved' THEN 2
+                        WHEN 'borrowed' THEN 3
+                        ELSE 4
+                    END,
                     br.borrow_date ASC,
                     br.start_time ASC,
                     br.created_at DESC
@@ -902,7 +909,7 @@ def _review_request_status(
                     start_time=s_time,
                     end_time=e_time,
                     requested_qty=qty,
-                    statuses=("approved",),
+                    statuses=("approved", "borrowed", "cancel_requested"),
                     exclude_request_id=request_id,
                     conflict_prefix="無法核准：",
                 )
@@ -953,7 +960,7 @@ def admin_approve_request(
         admin_note=payload.admin_note if payload else "",
         verify_conflict=True,
     )
-    return {"message": "借用申請已核准", **result}
+    return {"message": "借用申請已核准，等待領用", **result}
 
 
 @router.patch("/admin/requests/{request_id}/reject")
@@ -973,6 +980,23 @@ def admin_reject_request(
     return {"message": "已駁回借用申請", **result}
 
 
+@router.patch("/admin/requests/{request_id}/checkout")
+def admin_mark_checked_out(
+    request_id: int,
+    payload: Optional[ReviewActionRequest] = Body(default=None),
+    admin_id: int = Depends(require_admin),
+):
+    result = _review_request_status(
+        request_id=request_id,
+        admin_id=admin_id,
+        new_status="borrowed",
+        allowed_from_statuses=("approved",),
+        admin_note=payload.admin_note if payload else "",
+        verify_conflict=False,
+    )
+    return {"message": "已註記領用（借出中）", **result}
+
+
 @router.patch("/admin/requests/{request_id}/return")
 def admin_mark_returned(
     request_id: int,
@@ -983,11 +1007,45 @@ def admin_mark_returned(
         request_id=request_id,
         admin_id=admin_id,
         new_status="returned",
-        allowed_from_statuses=("approved",),
+        allowed_from_statuses=("borrowed", "approved"),
         admin_note=payload.admin_note if payload else "",
         verify_conflict=False,
     )
     return {"message": "已登記歸還完成", **result}
+
+
+@router.patch("/admin/requests/{request_id}/cancel-approve")
+def admin_approve_cancel_request(
+    request_id: int,
+    payload: Optional[ReviewActionRequest] = Body(default=None),
+    admin_id: int = Depends(require_admin),
+):
+    result = _review_request_status(
+        request_id=request_id,
+        admin_id=admin_id,
+        new_status="cancelled",
+        allowed_from_statuses=("cancel_requested",),
+        admin_note=payload.admin_note if payload else "",
+        verify_conflict=False,
+    )
+    return {"message": "已同意取消借用申請", **result}
+
+
+@router.patch("/admin/requests/{request_id}/cancel-reject")
+def admin_reject_cancel_request(
+    request_id: int,
+    payload: Optional[ReviewActionRequest] = Body(default=None),
+    admin_id: int = Depends(require_admin),
+):
+    result = _review_request_status(
+        request_id=request_id,
+        admin_id=admin_id,
+        new_status="approved",
+        allowed_from_statuses=("cancel_requested",),
+        admin_note=payload.admin_note if payload else "",
+        verify_conflict=False,
+    )
+    return {"message": "已拒絕取消申請，維持核准狀態", **result}
 
 
 @router.post("/admin/spaces", status_code=201)

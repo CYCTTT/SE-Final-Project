@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS borrow_requests (
     purpose VARCHAR(255) NOT NULL,
     contact_phone VARCHAR(30) NOT NULL DEFAULT '',
     status VARCHAR(20) NOT NULL DEFAULT 'pending'
-        CHECK (status IN ('pending', 'approved', 'rejected', 'cancelled', 'returned')),
+        CHECK (status IN ('pending', 'approved', 'borrowed', 'cancel_requested', 'rejected', 'cancelled', 'returned')),
     admin_note TEXT NOT NULL DEFAULT '',
     reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
     reviewed_at TIMESTAMPTZ,
