@@ -1,39 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>管院空間管理系統</title>
-
     <link rel="stylesheet" href="css/style.css">
-
-    <style>
-        /* 管院空間查詢卡片連結 */
-        .module-link {
-            display: block;
-            color: inherit;
-            text-decoration: none;
-            width: 100%;
-            height: 100%;
-        }
-
-        .module-card {
-            position: relative;
-        }
-
-        /* 讓整張卡片都可以點擊 */
-        .module-link::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-        }
-
-        .module-link:hover h3 {
-            color: #426b89;
-        }
-    </style>
 </head>
 
 <body>
@@ -46,14 +17,11 @@
     <main>
 
         <section class="welcome">
-
             <h2>歡迎使用管院空間管理系統</h2>
-
             <p>
                 提供管院空間查詢、空間與物品預約借用，
                 以及志願排課服務。
             </p>
-
             <div class="actions">
                 <a href="spaces.html" class="btn">免登入空間查詢</a>
                 <a href="login.html" class="btn">登入系統</a>
@@ -62,12 +30,9 @@
         </section>
 
         <section class="modules">
-
             <h2>系統功能</h2>
 
             <div class="module-list">
-
-                <!-- 管院空間查詢：整張卡片都可以點擊 -->
                 <div class="module-card">
                     <div>
                         <h3>管院空間查詢</h3>
@@ -91,9 +56,7 @@
                     </div>
                     <a href="login.html" class="btn secondary card-btn">教師／管理員登入</a>
                 </div>
-
             </div>
-
         </section>
 
     </main>

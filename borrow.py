@@ -1,7 +1,10 @@
+import csv
+import io
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 import psycopg
 
@@ -372,6 +375,18 @@ def _serialize_borrow_request(row, include_applicant: bool = False) -> dict:
         "reviewed_at": row[16],
         "created_at": row[17],
     }
+    try:
+        now_tpe = datetime.now(TAIPEI_TZ)
+        b_date = row[8]
+        e_time = row[10]
+        if isinstance(b_date, str):
+            b_date = date.fromisoformat(b_date)
+        if isinstance(e_time, str):
+            e_time = time.fromisoformat(e_time[:5])
+        end_dt = datetime.combine(b_date, e_time, tzinfo=TAIPEI_TZ)
+        item["is_overdue"] = (row[13] == "borrowed" and end_dt < now_tpe)
+    except Exception:
+        item["is_overdue"] = False
     if include_applicant:
         item["applicant_username"] = row[18]
         item["applicant_name"] = row[19]
@@ -572,7 +587,7 @@ def check_availability(
                 WHERE target_type = %s
                   AND {fk_col} = %s
                   AND borrow_date = %s
-                  AND status IN ('pending', 'approved', 'borrowed')
+                  AND status IN ('pending', 'approved', 'borrowed', 'cancel_requested')
                 ORDER BY start_time ASC
                 """,
                 (target_type, target_id, borrow_date),
@@ -779,11 +794,12 @@ def cancel_my_request(
                 SET status = CASE
                     WHEN status = 'pending' THEN 'cancelled'
                     WHEN status = 'approved' THEN 'cancel_requested'
+                    ELSE status
                 END,
                     updated_at = NOW()
                 WHERE id = %s
                   AND user_id = %s
-                  AND status IN ('pending', 'approved', 'cancel_requested')
+                  AND status IN ('pending', 'approved')
                 RETURNING id, status
                 """,
                 (request_id, user["user_id"]),
@@ -820,7 +836,12 @@ def admin_list_requests(
     conditions = []
     params: list = []
 
-    if status and status != "all":
+    if status == "overdue":
+        now_tpe = datetime.now(TAIPEI_TZ)
+        conditions.append("br.status = 'borrowed'")
+        conditions.append("(br.borrow_date < %s OR (br.borrow_date = %s AND br.end_time < %s))")
+        params.extend([now_tpe.date(), now_tpe.date(), now_tpe.time().replace(tzinfo=None)])
+    elif status and status != "all":
         conditions.append("br.status = %s")
         params.append(status)
     if target_type and target_type != "all":
@@ -1145,5 +1166,97 @@ def admin_update_item(
     data: ItemUpdate,
     admin_id: int = Depends(require_admin),
 ):
-    _update_record_fields("borrowable_items", item_id, data.model_dump(), "找不到指定的物品")
+    updates = data.model_dump()
+    new_qty = updates.get("total_quantity")
+    if new_qty is not None:
+        today_tpe = datetime.now(TAIPEI_TZ).date()
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT id FROM borrowable_items WHERE id = %s FOR UPDATE
+                    """,
+                    (item_id,),
+                )
+                if not cur.fetchone():
+                    raise HTTPException(status_code=404, detail="找不到指定的物品")
+
+                cur.execute(
+                    """
+                    SELECT COALESCE(MAX(used_qty), 0)
+                    FROM (
+                        SELECT borrow_date, SUM(quantity) AS used_qty
+                        FROM borrow_requests
+                        WHERE target_type = 'item'
+                          AND item_id = %s
+                          AND borrow_date >= %s
+                          AND status IN ('approved', 'borrowed', 'cancel_requested')
+                        GROUP BY borrow_date
+                    ) t
+                    """,
+                    (item_id, today_tpe),
+                )
+                max_committed = int(cur.fetchone()[0] or 0)
+                if new_qty < max_committed:
+                    raise HTTPException(
+                        status_code=409,
+                        detail=f"無法將總數調降至 {new_qty}：未來或目前仍有最多 {max_committed} 件已核准／借出中",
+                    )
+
+    _update_record_fields("borrowable_items", item_id, updates, "找不到指定的物品")
     return {"message": "物品資料已更新", "item_id": item_id}
+
+
+@router.delete("/admin/items/{item_id}")
+def admin_delete_item(
+    item_id: int,
+    admin_id: int = Depends(require_admin),
+):
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "DELETE FROM borrowable_items WHERE id = %s RETURNING id",
+                    (item_id,),
+                )
+                if not cur.fetchone():
+                    raise HTTPException(status_code=404, detail="找不到指定的物品")
+    except psycopg.errors.ForeignKeyViolation:
+        raise HTTPException(
+            status_code=409,
+            detail="此物品已有相關借用紀錄，無法刪除；建議改為停用（inactive）",
+        )
+    return {"message": "物品刪除成功", "item_id": item_id}
+
+
+@router.get("/admin/requests/export")
+def admin_export_requests_csv(
+    status: Optional[str] = Query(default="all"),
+    target_type: Optional[str] = Query(default="all"),
+    admin_id: int = Depends(require_admin),
+):
+    rows = admin_list_requests(status=status, target_type=target_type, admin_id=admin_id)
+    output = io.StringIO()
+    output.write("\ufeff")
+    writer = csv.writer(output)
+    writer.writerow([
+        "申請編號", "類型", "代碼", "名稱", "數量",
+        "借用日期", "開始時間", "結束時間", "狀態", "是否逾期",
+        "申請人", "學號", "聯絡電話", "借用事由", "管理員備註", "建立時間"
+    ])
+    for r in rows:
+        writer.writerow([
+            r["id"], r["target_type"], r["target_code"], r["target_name"], r["quantity"],
+            r["borrow_date"], r["start_time"], r["end_time"], r["status"],
+            "是" if r.get("is_overdue") else "否",
+            r.get("applicant_name") or r.get("applicant_username") or "",
+            r.get("applicant_student_id") or "",
+            r["contact_phone"], r["purpose"], r["admin_note"] or "", r["created_at"],
+        ])
+    output.seek(0)
+    filename = f"borrow_requests_{datetime.now(TAIPEI_TZ).strftime('%Y%m%d_%H%M')}.csv"
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

@@ -6,6 +6,67 @@
     <title>空間與物品預約借用｜管院空間管理系統</title>
     <link rel="stylesheet" href="css/common.css">
     <link rel="stylesheet" href="css/borrow.css">
+    <style>
+        .time-row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .time-mode-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-top: 6px;
+            margin-bottom: 4px;
+        }
+        .time-mode-header label {
+            margin: 0 !important;
+        }
+        .time-mode-toggle {
+            padding: 2px 8px !important;
+            margin: 0 !important;
+            width: auto !important;
+            font-size: 11px !important;
+            font-weight: 600 !important;
+            border-radius: 999px !important;
+            border: 1px solid #cbd5e1 !important;
+            background-color: #f1f5f9 !important;
+            color: #334155 !important;
+            cursor: pointer;
+            line-height: 1.5;
+        }
+        .time-mode-toggle:hover {
+            background-color: #e2e8f0 !important;
+            color: #17365d !important;
+        }
+        .time-mode-toggle.is-exact {
+            background-color: #dbeafe !important;
+            border-color: #60a5fa !important;
+            color: #1d4ed8 !important;
+        }
+        .time-quick-row {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 6px;
+        }
+        .time-quick-sep {
+            font-weight: bold;
+            color: #475569;
+            text-align: center;
+        }
+        .time-exact-input {
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.5px;
+        }
+        @media (max-width: 600px) {
+            .time-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+    </style>
 </head>
 <body>
 
@@ -26,98 +87,107 @@
             <p>查詢可借用空間與設備、即時檢查時段衝突，並追蹤個人借用審核進度。</p>
         </div>
 
-        <!-- 區塊一：預約借用申請表單 -->
-        <section class="content-card">
-            <div class="section-header">
-                <h3>提出預約借用申請</h3>
-                <div class="type-tabs">
-                    <button type="button" class="tab-btn active" data-type="space">預約空間</button>
-                    <button type="button" class="tab-btn" data-type="item">借用物品</button>
-                </div>
-            </div>
+        <!-- 比照管理端：頂部主分頁頁籤，一眼就能找到所有功能 -->
+        <div class="main-tabs">
+            <button type="button" class="main-tab-btn is-active" data-main-tab="space">
+                預約空間
+                <span id="spacesCountBadge" class="tab-count-badge">0</span>
+            </button>
+            <button type="button" class="main-tab-btn" data-main-tab="item">
+                借用物品
+                <span id="itemsCountBadge" class="tab-count-badge">0</span>
+            </button>
+            <button type="button" class="main-tab-btn" data-main-tab="history">
+                我的借用紀錄
+                <span id="historyCountBadge" class="tab-count-badge">0</span>
+            </button>
+        </div>
 
-            <form id="borrowForm" class="borrow-form">
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label id="targetLabel" for="targetSelect">選擇空間</label>
-                        <select id="targetSelect" required></select>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="quantityInput">借用數量</label>
-                        <input type="number" id="quantityInput" min="1" value="1" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="borrowDateInput">借用日期</label>
-                        <input type="date" id="borrowDateInput" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="startTimeInput">開始時間</label>
-                        <input type="time" id="startTimeInput" value="09:00" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="endTimeInput">結束時間</label>
-                        <input type="time" id="endTimeInput" value="11:00" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="contactPhoneInput">聯絡電話</label>
-                        <input type="text" id="contactPhoneInput" maxlength="30" placeholder="選填，例如 0912-345-678">
-                    </div>
-
-                    <div class="form-group full-width">
-                        <label for="purposeInput">借用事由</label>
-                        <input type="text" id="purposeInput" minlength="2" maxlength="255" placeholder="請簡述活動名稱或借用用途" required>
-                    </div>
+        <!-- 分頁內容：申請表單 ＋ 可借用資源一覽（空間／物品共用） -->
+        <div id="applyViewPanel">
+            <section class="content-card">
+                <div class="section-header">
+                    <h3 id="applyFormTitle">提出空間預約申請</h3>
                 </div>
 
-                <div id="targetDetailBox" class="info-box">
-                    請選擇要借用的空間或物品以檢視詳細資訊。
-                </div>
+                <form id="borrowForm" class="borrow-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label id="targetLabel" for="targetSelect">選擇空間</label>
+                            <select id="targetSelect" required></select>
+                        </div>
 
-                <div class="availability-panel">
-                    <div class="availability-header">
-                        <strong>當日已預約時段與衝突檢查</strong>
-                        <button type="button" id="checkAvailabilityButton" class="secondary-btn">檢查該時段是否可借</button>
+                        <div class="form-group" id="quantityFormGroup" hidden>
+                            <label for="quantityInput">借用數量</label>
+                            <input type="number" id="quantityInput" min="1" value="1" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="borrowDateInput">借用日期</label>
+                            <input type="date" id="borrowDateInput" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="startTimeInput">開始時間</label>
+                            <input type="time" id="startTimeInput" value="09:00" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="endTimeInput">結束時間</label>
+                            <input type="time" id="endTimeInput" value="11:00" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="contactPhoneInput">聯絡電話</label>
+                            <input type="text" id="contactPhoneInput" maxlength="30" placeholder="選填，例如 0912-345-678">
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="purposeInput">借用事由</label>
+                            <input type="text" id="purposeInput" minlength="2" maxlength="255" placeholder="請簡述活動名稱或借用用途" required>
+                        </div>
                     </div>
-                    <p id="availabilityResult" class="availability-status">選擇項目與日期後可查看當日已佔用時段。</p>
-                    <ul id="bookedSlotsList" class="slot-list"></ul>
-                </div>
 
-                <div class="form-actions">
-                    <button type="submit" id="submitBorrowButton">送出借用申請</button>
-                    <span id="formMessage" class="form-message"></span>
-                </div>
-            </form>
-        </section>
-
-        <!-- 區塊二：可借用空間與物品一覽 -->
-        <section class="content-card">
-            <div class="section-header">
-                <h3>可借用空間與物品一覽</h3>
-                <div class="filter-bar">
-                    <div class="type-tabs">
-                        <button type="button" class="catalog-tab active" data-catalog="space">空間列表</button>
-                        <button type="button" class="catalog-tab" data-catalog="item">物品列表</button>
+                    <div id="targetDetailBox" class="info-box">
+                        請選擇要借用的空間或物品以檢視詳細資訊。
                     </div>
-                    <input type="text" id="catalogKeyword" placeholder="搜尋代碼、名稱或設備...">
-                    <button type="button" id="searchCatalogButton" class="secondary-btn">搜尋</button>
+
+                    <div class="availability-panel">
+                        <div class="availability-header">
+                            <strong>當日已預約時段與衝突檢查（變更項目或時段時自動檢查）</strong>
+                            <button type="button" id="checkAvailabilityButton" class="secondary-btn">重新檢查</button>
+                        </div>
+                        <p id="availabilityResult" class="availability-status">選擇項目與日期後可查看當日已佔用時段。</p>
+                        <ul id="bookedSlotsList" class="slot-list"></ul>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" id="submitBorrowButton">送出借用申請</button>
+                        <span id="formMessage" class="form-message"></span>
+                    </div>
+                </form>
+            </section>
+
+            <section class="content-card">
+                <div class="section-header">
+                    <h3 id="catalogTitle">可借用空間列表</h3>
+                    <div class="filter-bar">
+                        <input type="text" id="catalogKeyword" placeholder="搜尋代碼、名稱或設備...">
+                        <button type="button" id="searchCatalogButton" class="secondary-btn">搜尋</button>
+                    </div>
                 </div>
-            </div>
 
-            <div class="table-container">
-                <table>
-                    <thead id="catalogTableHead"></thead>
-                    <tbody id="catalogTableBody"></tbody>
-                </table>
-            </div>
-        </section>
+                <div class="table-container">
+                    <table>
+                        <thead id="catalogTableHead"></thead>
+                        <tbody id="catalogTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
 
-        <!-- 區塊三：個人借用紀錄 -->
-        <section class="content-card">
+        <!-- 分頁內容：個人借用紀錄 -->
+        <section id="historyViewPanel" class="content-card" hidden>
             <div class="section-header">
                 <h3>我的借用紀錄</h3>
                 <div class="filter-bar">
@@ -157,6 +227,197 @@
             </div>
         </section>
     </main>
+
+    <script>window.__DUAL_TIME_IDS__ = ["startTimeInput", "endTimeInput"];</script>
+    <script>
+    (function initDualTimePickers() {
+        function pad(n) { return String(n).padStart(2, "0"); }
+
+        function buildHours() {
+            const opts = ['<option value="">時</option>'];
+            for (let h = 0; h < 24; h++) {
+                opts.push(`<option value="${pad(h)}">${pad(h)} 時</option>`);
+            }
+            return opts.join("");
+        }
+
+        function buildMinutes(step = 10) {
+            const opts = ['<option value="">分</option>'];
+            for (let m = 0; m < 60; m += step) {
+                opts.push(`<option value="${pad(m)}">${pad(m)} 分</option>`);
+            }
+            return opts.join("");
+        }
+
+        function normalizeTimeText(val) {
+            const cleaned = (val || "").trim().replace("：", ":");
+            const m = cleaned.match(/^(\d{1,2}):(\d{1,2})$/);
+            if (!m) return null;
+            const hh = Number(m[1]), mm = Number(m[2]);
+            if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+            return `${pad(hh)}:${pad(mm)}`;
+        }
+
+        function attachPicker(inputId) {
+            const nativeInput = document.getElementById(inputId);
+            if (!nativeInput || nativeInput.dataset.dualReady) return;
+            nativeInput.dataset.dualReady = "1";
+
+            // Find label for this input
+            const label = document.querySelector(`label[for="${inputId}"]`);
+            const wrapper = nativeInput.parentElement;
+
+            // Create header with toggle button
+            const header = document.createElement("div");
+            header.className = "time-mode-header";
+            const toggleBtn = document.createElement("button");
+            toggleBtn.type = "button";
+            toggleBtn.className = "time-mode-toggle";
+            toggleBtn.textContent = "自由輸入分鐘";
+
+            if (label && label.parentElement === wrapper) {
+                wrapper.insertBefore(header, label);
+                header.appendChild(label);
+                header.appendChild(toggleBtn);
+            } else {
+                wrapper.insertBefore(header, nativeInput);
+                header.appendChild(toggleBtn);
+            }
+
+            // Quick select row (Hour + Minute 00/10/20/30/40/50)
+            const quickRow = document.createElement("div");
+            quickRow.className = "time-quick-row";
+            const hourSel = document.createElement("select");
+            hourSel.innerHTML = buildHours();
+            hourSel.setAttribute("aria-label", "小時");
+            const sep = document.createElement("span");
+            sep.className = "time-quick-sep";
+            sep.textContent = ":";
+            const minSel = document.createElement("select");
+            minSel.innerHTML = buildMinutes(10);
+            minSel.setAttribute("aria-label", "分鐘");
+            quickRow.append(hourSel, sep, minSel);
+
+            // Exact text input (can type any minute like 08:13)
+            const exactInput = document.createElement("input");
+            exactInput.type = "text";
+            exactInput.className = "time-exact-input";
+            exactInput.placeholder = "例如 08:13（24小時制）";
+            exactInput.inputMode = "numeric";
+            exactInput.maxLength = 5;
+            exactInput.hidden = true;
+
+            // Hide original time input (keep in DOM for form submission & existing JS)
+            nativeInput.hidden = true;
+            nativeInput.insertAdjacentElement("afterend", exactInput);
+            nativeInput.insertAdjacentElement("afterend", quickRow);
+
+            let mode = "quick";
+            let lastSynced = "";
+
+            function setNativeValue(hhmm, triggerChange = true) {
+                nativeInput.value = hhmm;
+                lastSynced = hhmm;
+                if (triggerChange) {
+                    nativeInput.dispatchEvent(new Event("change", { bubbles: true }));
+                }
+            }
+
+            function ensureMinuteOption(mm) {
+                if (!mm) return;
+                if (![...minSel.options].some(o => o.value === mm)) {
+                    const opt = document.createElement("option");
+                    opt.value = mm;
+                    opt.textContent = `${mm} 分`;
+                    minSel.appendChild(opt);
+                }
+            }
+
+            function syncFromNative() {
+                const v = (nativeInput.value || "").slice(0, 5);
+                if (v === lastSynced) return;
+                lastSynced = v;
+                exactInput.value = v;
+                if (v && v.includes(":")) {
+                    const [hh, mm] = v.split(":");
+                    hourSel.value = hh;
+                    ensureMinuteOption(mm);
+                    minSel.value = mm;
+                } else {
+                    hourSel.value = "";
+                    minSel.value = "";
+                }
+            }
+
+            hourSel.addEventListener("change", () => {
+                if (hourSel.value) {
+                    if (!minSel.value) minSel.value = "00";
+                    const val = `${hourSel.value}:${minSel.value}`;
+                    exactInput.value = val;
+                    setNativeValue(val, true);
+                } else {
+                    setNativeValue("", true);
+                }
+            });
+
+            minSel.addEventListener("change", () => {
+                if (hourSel.value && minSel.value) {
+                    const val = `${hourSel.value}:${minSel.value}`;
+                    exactInput.value = val;
+                    setNativeValue(val, true);
+                }
+            });
+
+            exactInput.addEventListener("blur", () => {
+                const norm = normalizeTimeText(exactInput.value);
+                if (norm) {
+                    exactInput.value = norm;
+                    const [hh, mm] = norm.split(":");
+                    hourSel.value = hh;
+                    ensureMinuteOption(mm);
+                    minSel.value = mm;
+                    setNativeValue(norm, true);
+                }
+            });
+
+            exactInput.addEventListener("input", () => {
+                const norm = normalizeTimeText(exactInput.value);
+                if (norm) {
+                    const [hh, mm] = norm.split(":");
+                    hourSel.value = hh;
+                    ensureMinuteOption(mm);
+                    minSel.value = mm;
+                    setNativeValue(norm, true);
+                }
+            });
+
+            toggleBtn.addEventListener("click", () => {
+                if (mode === "quick") {
+                    mode = "exact";
+                    quickRow.hidden = true;
+                    exactInput.hidden = false;
+                    exactInput.value = nativeInput.value.slice(0, 5);
+                    toggleBtn.textContent = "切回快速選單";
+                    toggleBtn.classList.add("is-exact");
+                    exactInput.focus();
+                } else {
+                    mode = "quick";
+                    exactInput.hidden = true;
+                    quickRow.hidden = false;
+                    toggleBtn.textContent = "自由輸入分鐘";
+                    toggleBtn.classList.remove("is-exact");
+                }
+            });
+
+            // Sync if existing JS programmatically changes nativeInput.value (e.g., clicking Edit or Reset)
+            syncFromNative();
+            setInterval(syncFromNative, 250);
+        }
+
+        const ids = window.__DUAL_TIME_IDS__ || [];
+        ids.forEach(attachPicker);
+    })();
+    </script>
 
     <script src="js/common.js"></script>
     <script src="js/borrow.js"></script>

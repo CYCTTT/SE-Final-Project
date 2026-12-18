@@ -20,6 +20,60 @@
     transform: translateY(-1px);
 }
 
+/* 比照管理端的頂部主分頁頁籤 */
+.main-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.main-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 18px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #17365d;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.main-tab-btn:hover:not(.is-active) {
+    background-color: #eef3f9;
+    border-color: #94a3b8;
+}
+
+.main-tab-btn.is-active {
+    background-color: #17365d;
+    border-color: #17365d;
+    color: #ffffff;
+}
+
+.tab-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background-color: #e2e8f0;
+    color: #334155;
+}
+
+.main-tab-btn.is-active .tab-count-badge {
+    background-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
 .section-header {
     display: flex;
     justify-content: space-between;
@@ -34,28 +88,6 @@
     color: #17365d;
 }
 
-.type-tabs {
-    display: inline-flex;
-    gap: 8px;
-}
-
-.tab-btn,
-.catalog-tab {
-    background-color: #e4ebf3;
-    color: #17365d;
-}
-
-.tab-btn:hover:not(.active),
-.catalog-tab:hover:not(.active) {
-    background-color: #d3e0ee;
-}
-
-.tab-btn.active,
-.catalog-tab.active {
-    background-color: #17365d;
-    color: #ffffff;
-}
-
 .borrow-form {
     display: flex;
     flex-direction: column;
@@ -64,7 +96,7 @@
 
 .form-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
 }
 
@@ -92,6 +124,7 @@
     border: 1px solid #cbd5e1;
     border-radius: 6px;
     font-size: 14px;
+    background-color: #ffffff;
 }
 
 .info-box {

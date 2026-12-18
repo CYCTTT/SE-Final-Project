@@ -5,18 +5,12 @@ const API_URL = (
     window.location.port === "8000"
 )
     ? window.location.origin
-    : `http://${window.location.hostname || "127.0.0.1"}:8000`;
+    : `${window.location.protocol.startsWith("https") ? "https:" : "http:"}//${window.location.hostname || "127.0.0.1"}:8000`;
 
 function getHomeByRole(role) {
-    if (role === "admin") {
-        return "admin.html";
-    }
-    if (role === "teacher") {
-        return "teacher.html";
-    }
-    if (role === "user") {
-        return "user.html";
-    }
+    if (role === "admin") return "admin.html";
+    if (role === "teacher") return "teacher.html";
+    if (role === "user") return "user.html";
     return "login.html";
 }
 
@@ -77,9 +71,7 @@ function getNavItemsByRole(role) {
 }
 
 function injectGlobalNavStyles() {
-    if (document.getElementById("globalNavStyles")) {
-        return;
-    }
+    if (document.getElementById("globalNavStyles")) return;
 
     const style = document.createElement("style");
     style.id = "globalNavStyles";
@@ -105,7 +97,6 @@ function injectGlobalNavStyles() {
             text-decoration: none !important;
         }
 
-        /* 最左邊浮動選單觸發鍵 */
         .side-nav-trigger {
             position: fixed;
             left: 0;
@@ -138,12 +129,11 @@ function injectGlobalNavStyles() {
             line-height: 1;
         }
 
-        /* 半透明遮罩 */
         .side-nav-backdrop {
             position: fixed;
             inset: 0;
             background-color: rgba(15, 23, 42, 0.42);
-            z-index: 1190;
+            z-index: 1290;
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.22s ease;
@@ -154,7 +144,6 @@ function injectGlobalNavStyles() {
             pointer-events: auto;
         }
 
-        /* 左側滑出抽屜 */
         .side-nav-drawer {
             position: fixed;
             top: 0;
@@ -164,7 +153,7 @@ function injectGlobalNavStyles() {
             max-width: 82vw;
             background-color: #ffffff;
             box-shadow: 6px 0 28px rgba(15, 23, 42, 0.24);
-            z-index: 1200;
+            z-index: 1300;
             display: flex;
             flex-direction: column;
             transform: translateX(-100%);
@@ -291,13 +280,10 @@ function initGlobalHeader(user = null) {
     }
 
     const header = document.querySelector("header");
-    if (!header) {
-        return;
-    }
+    if (!header) return;
 
     injectGlobalNavStyles();
 
-    // 左上角系統名稱綁定回首頁（移上去放大、不加底線）
     const homeHref = user && user.role ? getHomeByRole(user.role) : "index.html";
     const titleEl = header.querySelector("h1");
     if (titleEl && !titleEl.dataset.homeBound) {
@@ -316,12 +302,10 @@ function initGlobalHeader(user = null) {
         }
     }
 
-    // 移除舊版下拉選單或先前渲染的側邊選單
     header.querySelectorAll(".nav-dropdown-wrapper").forEach(el => el.remove());
     document.querySelectorAll(".side-nav-trigger, .side-nav-backdrop, .side-nav-drawer")
         .forEach(el => el.remove());
 
-    // 建立最左邊浮動選單按鈕
     const triggerBtn = document.createElement("button");
     triggerBtn.type = "button";
     triggerBtn.className = "side-nav-trigger";
@@ -329,7 +313,6 @@ function initGlobalHeader(user = null) {
     triggerBtn.setAttribute("aria-expanded", "false");
     triggerBtn.innerHTML = `<span class="side-nav-trigger-icon">☰</span><span>選單</span>`;
 
-    // 建立遮罩與左側抽屜
     const backdrop = document.createElement("div");
     backdrop.className = "side-nav-backdrop";
 
@@ -339,8 +322,6 @@ function initGlobalHeader(user = null) {
 
     const drawerHeader = document.createElement("div");
     drawerHeader.className = "side-nav-header";
-
-
 
     const titleGroup = document.createElement("div");
     titleGroup.className = "side-nav-title-group";
@@ -477,9 +458,7 @@ async function requireAuth(expectedRole = null) {
 }
 
 function setupLogout(buttonElement) {
-    if (!buttonElement) {
-        return;
-    }
+    if (!buttonElement) return;
 
     buttonElement.addEventListener("click", async () => {
         try {

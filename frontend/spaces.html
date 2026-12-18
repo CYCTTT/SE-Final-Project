@@ -716,7 +716,20 @@ const closeModalButton = document.getElementById("closeModal");
 // 360° 全景瀏覽設定
 // =========================
 
-const TEST_PANORAMA_IMAGE = "https://pannellum.org/images/alma.jpg";
+// 依教室代碼對應本地 360° 全景圖（放置於 /frontend/panoramas/<code>.jpg）
+// 若尚未拍攝該教室照片，可先將預設全景圖放在 /frontend/panoramas/default.jpg
+function getPanoramaImageUrl(space) {
+  if (space && space.panorama_url) {
+    return space.panorama_url;
+  }
+  const code = String(space && (space.code || space.room_code) || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, "");
+  return code
+    ? `/frontend/panoramas/${code}.jpg`
+    : "/frontend/panoramas/default.jpg";
+}
 
 const panoramaModal = document.getElementById("panoramaModal");
 const panoramaTitle = document.getElementById("panoramaTitle");
@@ -840,7 +853,7 @@ function openPanorama(space) {
   try {
     panoramaViewer = pannellum.viewer("panoramaViewer", {
       type: "equirectangular",
-      panorama: TEST_PANORAMA_IMAGE,
+      panorama: getPanoramaImageUrl(space),
       autoLoad: true,
       pitch: 0,
       yaw: 0,

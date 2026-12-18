@@ -147,17 +147,33 @@ def get_schema():
 # 不需要登入
 # -------------------------
 @router.get("")
-def get_spaces():
+def get_spaces(request: Request, include_inactive: bool = False):
     try:
+        is_admin = False
+        if include_inactive and request.session.get("user_id"):
+            try:
+                require_admin(request)
+                is_admin = True
+            except HTTPException:
+                is_admin = False
+
         with get_connection() as conn:
             with conn.cursor() as cur:
                 primary_key = get_primary_key(cur)
+                columns = [col[0].lower() for col in get_space_columns(cur)]
 
-                query = sql.SQL(
-                    "SELECT * FROM public.spaces ORDER BY {}"
-                ).format(
-                    sql.Identifier(primary_key)
-                )
+                if not is_admin and "status" in columns:
+                    query = sql.SQL(
+                        "SELECT * FROM public.spaces WHERE status = 'active' ORDER BY {}"
+                    ).format(
+                        sql.Identifier(primary_key)
+                    )
+                else:
+                    query = sql.SQL(
+                        "SELECT * FROM public.spaces ORDER BY {}"
+                    ).format(
+                        sql.Identifier(primary_key)
+                    )
 
                 cur.execute(query)
 

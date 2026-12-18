@@ -17,6 +17,8 @@ from spaces import router as spaces_router
 load_dotenv()
 
 SESSION_SECRET = os.getenv("SESSION_SECRET")
+HTTPS_ONLY = os.getenv("HTTPS_ONLY", "false").strip().lower() in ("1", "true", "yes")
+SHOW_DB_ERROR = os.getenv("SHOW_DB_ERROR", "false").strip().lower() in ("1", "true", "yes")
 
 if not SESSION_SECRET:
     raise RuntimeError(
@@ -51,7 +53,7 @@ app.add_middleware(
     SessionMiddleware,
     secret_key=SESSION_SECRET,
     same_site="lax",
-    https_only=False
+    https_only=HTTPS_ONLY
 )
 
 # 允許前端呼叫後端 API，並攜帶 Session Cookie
@@ -111,5 +113,5 @@ def db_test():
     except Exception as error:
         return {
             "status": "error",
-            "message": str(error)
+            "message": str(error) if SHOW_DB_ERROR else "資料庫連線異常，請檢查伺服器日誌"
         }

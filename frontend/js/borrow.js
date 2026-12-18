@@ -20,10 +20,18 @@ const welcomeMessage = document.getElementById("welcomeMessage");
 const backButton = document.getElementById("backButton");
 const logoutButton = document.getElementById("logoutButton");
 
-const typeTabButtons = document.querySelectorAll(".tab-btn");
-const catalogTabButtons = document.querySelectorAll(".catalog-tab");
+const mainTabButtons = document.querySelectorAll(".main-tab-btn");
+const applyViewPanel = document.getElementById("applyViewPanel");
+const historyViewPanel = document.getElementById("historyViewPanel");
+const applyFormTitle = document.getElementById("applyFormTitle");
+const catalogTitle = document.getElementById("catalogTitle");
+const spacesCountBadge = document.getElementById("spacesCountBadge");
+const itemsCountBadge = document.getElementById("itemsCountBadge");
+const historyCountBadge = document.getElementById("historyCountBadge");
+
 const targetLabel = document.getElementById("targetLabel");
 const targetSelect = document.getElementById("targetSelect");
+const quantityFormGroup = document.getElementById("quantityFormGroup");
 const quantityInput = document.getElementById("quantityInput");
 const borrowDateInput = document.getElementById("borrowDateInput");
 const startTimeInput = document.getElementById("startTimeInput");
@@ -56,6 +64,14 @@ function getTodayDateString() {
     return `${year}-${month}-${day}`;
 }
 
+function formatOptionName(code, name) {
+    const safeCode = (code || "").trim();
+    const safeName = (name || "").trim();
+    if (!safeCode) return safeName;
+    if (safeName.startsWith(safeCode)) return safeName;
+    return `${safeCode} - ${safeName}`;
+}
+
 async function checkLogin() {
     const user = await requireAuth();
     if (!user) {
@@ -86,11 +102,19 @@ async function loadSpacesAndItems(keyword = "") {
 
     spacesCache = await spacesRes.json();
     itemsCache = await itemsRes.json();
+
+    if (spacesCountBadge) spacesCountBadge.textContent = String(spacesCache.length);
+    if (itemsCountBadge) itemsCountBadge.textContent = String(itemsCache.length);
 }
 
 function renderTargetOptions() {
     const list = currentTargetType === "space" ? spacesCache : itemsCache;
     targetLabel.textContent = currentTargetType === "space" ? "選擇空間" : "選擇物品";
+
+    // 借用空間時隱藏「借用數量」，避免使用者困惑
+    if (quantityFormGroup) {
+        quantityFormGroup.hidden = currentTargetType === "space";
+    }
 
     targetSelect.innerHTML = "";
     if (list.length === 0) {
@@ -107,9 +131,10 @@ function renderTargetOptions() {
     list.forEach(item => {
         const opt = document.createElement("option");
         opt.value = String(item.id);
+        const label = formatOptionName(item.code, item.name);
         opt.textContent = currentTargetType === "space"
-            ? `${item.code} - ${item.name}（容納 ${item.capacity} 人）`
-            : `${item.code} - ${item.name}（總數 ${item.total_quantity}）`;
+            ? `${label}（容納 ${item.capacity} 人）`
+            : `${label}（總數 ${item.total_quantity}）`;
         targetSelect.appendChild(opt);
     });
 
@@ -290,7 +315,7 @@ function renderCatalogTable() {
         selectBtn.type = "button";
         selectBtn.textContent = "選擇預約";
         selectBtn.addEventListener("click", () => {
-            setTargetType(currentCatalogType);
+            switchMainTab(currentCatalogType);
             targetSelect.value = String(entry.id);
             updateSelectedTargetInfo();
             checkSlotAvailability();
@@ -305,10 +330,32 @@ function renderCatalogTable() {
 
 function setTargetType(type) {
     currentTargetType = type;
-    typeTabButtons.forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.type === type);
-    });
+    currentCatalogType = type;
+    if (applyFormTitle) {
+        applyFormTitle.textContent = type === "space" ? "提出空間預約申請" : "提出物品借用申請";
+    }
+    if (catalogTitle) {
+        catalogTitle.textContent = type === "space" ? "可借用空間列表" : "可借用物品列表";
+    }
     renderTargetOptions();
+    renderCatalogTable();
+}
+
+function switchMainTab(tabName) {
+    mainTabButtons.forEach(btn => {
+        btn.classList.toggle("is-active", btn.dataset.mainTab === tabName);
+    });
+
+    if (tabName === "history") {
+        applyViewPanel.hidden = true;
+        historyViewPanel.hidden = false;
+        loadMyRequests();
+    } else {
+        applyViewPanel.hidden = false;
+        historyViewPanel.hidden = true;
+        setTargetType(tabName);
+        checkSlotAvailability();
+    }
 }
 
 async function loadMyRequests() {
@@ -325,6 +372,10 @@ async function loadMyRequests() {
         const data = await response.json();
         if (!response.ok) {
             throw new Error(data.detail || "無法取得個人借用紀錄");
+        }
+
+        if (status === "all" && historyCountBadge) {
+            historyCountBadge.textContent = String(data.length);
         }
 
         if (data.length === 0) {
@@ -344,7 +395,7 @@ async function loadMyRequests() {
             typeTd.textContent = req.target_type === "space" ? "空間" : "物品";
 
             const nameTd = document.createElement("td");
-            nameTd.textContent = `${req.target_code} ${req.target_name}`;
+            nameTd.textContent = formatOptionName(req.target_code, req.target_name);
 
             const qtyTd = document.createElement("td");
             qtyTd.textContent = String(req.quantity);
@@ -362,20 +413,14 @@ async function loadMyRequests() {
             noteTd.textContent = req.admin_note || "—";
 
             const actionTd = document.createElement("td");
-
             if (req.status === "pending" || req.status === "approved") {
                 const cancelBtn = document.createElement("button");
                 cancelBtn.type = "button";
                 cancelBtn.className = "danger-btn";
-
-                cancelBtn.textContent = req.status === "pending"
-                    ? "取消申請"
-                    : "申請取消";
-
+                cancelBtn.textContent = req.status === "pending" ? "取消申請" : "申請取消";
                 cancelBtn.addEventListener("click", () => {
                     cancelRequest(req.id, req.status);
                 });
-
                 actionTd.appendChild(cancelBtn);
             } else {
                 actionTd.textContent = "—";
@@ -403,19 +448,13 @@ async function cancelRequest(requestId, status) {
             method: "PATCH",
             credentials: "include"
         });
-
         const data = await response.json();
-
         if (!response.ok) {
             throw new Error(data.detail || "操作失敗");
         }
 
         alert(data.message);
-
-        await Promise.all([
-            loadMyRequests(),
-            checkSlotAvailability()
-        ]);
+        await Promise.all([loadMyRequests(), checkSlotAvailability()]);
     } catch (error) {
         alert(error.message);
     }
@@ -430,7 +469,7 @@ borrowForm.addEventListener("submit", async event => {
     const payload = {
         target_type: currentTargetType,
         target_id: Number(targetSelect.value),
-        quantity: Number(quantityInput.value) || 1,
+        quantity: currentTargetType === "space" ? 1 : (Number(quantityInput.value) || 1),
         borrow_date: borrowDateInput.value,
         start_time: startTimeInput.value,
         end_time: endTimeInput.value,
@@ -463,18 +502,9 @@ borrowForm.addEventListener("submit", async event => {
     }
 });
 
-typeTabButtons.forEach(btn => {
+mainTabButtons.forEach(btn => {
     btn.addEventListener("click", () => {
-        setTargetType(btn.dataset.type);
-        checkSlotAvailability();
-    });
-});
-
-catalogTabButtons.forEach(btn => {
-    btn.addEventListener("click", () => {
-        currentCatalogType = btn.dataset.catalog;
-        catalogTabButtons.forEach(b => b.classList.toggle("active", b === btn));
-        renderCatalogTable();
+        switchMainTab(btn.dataset.mainTab);
     });
 });
 
@@ -533,7 +563,6 @@ async function init() {
             }
         }
 
-        renderCatalogTable();
         await Promise.all([checkSlotAvailability(), loadMyRequests()]);
     } catch (error) {
         formMessage.className = "form-message error";
