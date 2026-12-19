@@ -34,7 +34,7 @@ def _check_course_borrow_conflict(
             FROM borrow_requests br
             JOIN spaces s ON br.space_id = s.id
             WHERE br.target_type = 'space'
-              AND br.status IN ('pending', 'approved')
+              AND br.status IN ('pending', 'approved', 'borrowed', 'cancel_requested')
               AND (LOWER(TRIM(s.code)) = LOWER(%s) OR LOWER(TRIM(s.name)) = LOWER(%s))
               AND br.borrow_date = %s
               AND br.start_time < %s
@@ -51,7 +51,7 @@ def _check_course_borrow_conflict(
             FROM borrow_requests br
             JOIN spaces s ON br.space_id = s.id
             WHERE br.target_type = 'space'
-              AND br.status IN ('pending', 'approved')
+              AND br.status IN ('pending', 'approved', 'borrowed', 'cancel_requested')
               AND (LOWER(TRIM(s.code)) = LOWER(%s) OR LOWER(TRIM(s.name)) = LOWER(%s))
               AND br.borrow_date BETWEEN %s AND %s
               AND EXTRACT(ISODOW FROM br.borrow_date)::int - 1 = %s
@@ -74,6 +74,158 @@ def _check_course_borrow_conflict(
                 f"{str(b_start)[:5]}-{str(b_end)[:5]} 已有{status_label}，無法排課"
             ),
         )
+
+
+def _validate_course_schedule(data) -> None:
+    """共用驗證課程時間與單次／每週日期欄位。"""
+    if data.start_time >= data.end_time:
+        raise HTTPException(
+            status_code=400,
+            detail="課程結束時間必須晚於開始時間"
+        )
+
+    if data.recurrence_type == "single":
+        if data.course_date is None:
+            raise HTTPException(
+                status_code=400,
+                detail="單次課程必須設定上課日期"
+            )
+        if (
+            data.weekday is not None
+            or data.effective_start_date is not None
+            or data.effective_end_date is not None
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="單次課程不需要設定每週日期"
+            )
+    elif data.recurrence_type == "weekly":
+        if (
+            data.weekday is None
+            or data.effective_start_date is None
+            or data.effective_end_date is None
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="每週課程必須設定星期與起訖日期"
+            )
+        if data.effective_start_date > data.effective_end_date:
+            raise HTTPException(
+                status_code=400,
+                detail="課程開始日期不能晚於結束日期"
+            )
+        if data.course_date is not None:
+            raise HTTPException(
+                status_code=400,
+                detail="每週課程不需要設定單次日期"
+            )
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail="課程類型只能是 single 或 weekly"
+        )
+
+
+def _check_course_self_conflicts(
+    cur,
+    teacher_id: int,
+    preferred_room: Optional[str],
+    recurrence_type: str,
+    course_date: Optional[date],
+    weekday: Optional[int],
+    effective_start_date: Optional[date],
+    effective_end_date: Optional[date],
+    start_time: time,
+    end_time: time,
+    exclude_course_id: Optional[int] = None,
+) -> None:
+    """儲存前阻擋同一老師或同一希望教室的課程衝堂。"""
+    exclude_sql = " AND c.id <> %s" if exclude_course_id is not None else ""
+    extra_params = (exclude_course_id,) if exclude_course_id is not None else ()
+
+    if recurrence_type == "single":
+        date_overlap_sql = """
+            (
+                (c.recurrence_type = 'single' AND c.course_date = %s)
+                OR (
+                    c.recurrence_type = 'weekly'
+                    AND %s BETWEEN c.effective_start_date AND c.effective_end_date
+                    AND EXTRACT(ISODOW FROM %s::date)::int - 1 = c.weekday
+                )
+            )
+        """
+        date_params = (course_date, course_date, course_date)
+    else:
+        date_overlap_sql = """
+            (
+                (
+                    c.recurrence_type = 'weekly'
+                    AND c.weekday = %s
+                    AND c.effective_start_date <= %s
+                    AND c.effective_end_date >= %s
+                )
+                OR (
+                    c.recurrence_type = 'single'
+                    AND c.course_date BETWEEN %s AND %s
+                    AND EXTRACT(ISODOW FROM c.course_date)::int - 1 = %s
+                )
+            )
+        """
+        date_params = (
+            weekday, effective_end_date, effective_start_date,
+            effective_start_date, effective_end_date, weekday,
+        )
+
+    # 1. 檢查同一老師是否衝堂
+    cur.execute(
+        f"""
+        SELECT c.id, c.course_name, c.start_time, c.end_time
+        FROM courses c
+        WHERE c.teacher_id = %s
+          AND c.start_time < %s
+          AND c.end_time > %s
+          AND {date_overlap_sql}
+          {exclude_sql}
+        LIMIT 1
+        """,
+        (teacher_id, end_time, start_time) + date_params + extra_params,
+    )
+    t_conflict = cur.fetchone()
+    if t_conflict:
+        _, c_name, c_start, c_end = t_conflict
+        raise HTTPException(
+            status_code=409,
+            detail=f"授課老師此時段已有其他課程「{c_name}」（{str(c_start)[:5]}-{str(c_end)[:5]}），發生衝堂",
+        )
+
+    # 2. 檢查同一教室是否衝堂
+    room = (preferred_room or "").strip()
+    if room:
+        cur.execute(
+            f"""
+            SELECT c.id, c.course_name, c.start_time, c.end_time, COALESCE(u.full_name, u.username)
+            FROM courses c
+            JOIN users u ON c.teacher_id = u.id
+            WHERE TRIM(COALESCE(c.preferred_room, '')) <> ''
+              AND LOWER(TRIM(c.preferred_room)) = LOWER(%s)
+              AND c.start_time < %s
+              AND c.end_time > %s
+              AND {date_overlap_sql}
+              {exclude_sql}
+            LIMIT 1
+            """,
+            (room, end_time, start_time) + date_params + extra_params,
+        )
+        r_conflict = cur.fetchone()
+        if r_conflict:
+            _, c_name, c_start, c_end, t_name = r_conflict
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    f"教室「{room}」此時段已有 {t_name} 老師的課程"
+                    f"「{c_name}」（{str(c_start)[:5]}-{str(c_end)[:5]}），發生衝堂"
+                ),
+            )
 
 
 # -------------------------
@@ -188,6 +340,30 @@ def create_course(data: CourseCreate, request: Request):
     # 寫入資料庫
     with get_connection() as conn:
         with conn.cursor() as cur:
+            _check_course_self_conflicts(
+                cur,
+                user_id,
+                data.preferred_room,
+                data.recurrence_type,
+                data.course_date,
+                data.weekday,
+                data.effective_start_date,
+                data.effective_end_date,
+                data.start_time,
+                data.end_time,
+            )
+            _check_course_self_conflicts(
+                cur,
+                data.teacher_id,
+                data.preferred_room,
+                data.recurrence_type,
+                data.course_date,
+                data.weekday,
+                data.effective_start_date,
+                data.effective_end_date,
+                data.start_time,
+                data.end_time,
+            )
             _check_course_borrow_conflict(
                 cur,
                 data.preferred_room,
@@ -373,6 +549,32 @@ def update_course(
     # 更新資料庫，只允許修改自己的課程
     with get_connection() as conn:
         with conn.cursor() as cur:
+            _check_course_self_conflicts(
+                cur,
+                user_id,
+                data.preferred_room,
+                data.recurrence_type,
+                data.course_date,
+                data.weekday,
+                data.effective_start_date,
+                data.effective_end_date,
+                data.start_time,
+                data.end_time,
+                exclude_course_id=course_id,
+            )
+            _check_course_self_conflicts(
+                cur,
+                data.teacher_id,
+                data.preferred_room,
+                data.recurrence_type,
+                data.course_date,
+                data.weekday,
+                data.effective_start_date,
+                data.effective_end_date,
+                data.start_time,
+                data.end_time,
+                exclude_course_id=course_id,
+            )
             _check_course_borrow_conflict(
                 cur,
                 data.preferred_room,

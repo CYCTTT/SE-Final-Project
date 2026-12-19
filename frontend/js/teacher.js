@@ -1097,7 +1097,7 @@ async function deleteCourse(id) {
             resetCourseForm();
             courseFormSection.hidden = true;
         }
-        await loadCourses();
+        await loadCourses(false);
     } catch (error) {
         alert(error.message);
     }
@@ -1231,7 +1231,7 @@ courseForm.addEventListener("submit", async event => {
         resetCourseForm();
         courseFormSection.hidden = true;
 
-        await loadCourses();
+        await loadCourses(false);
     } catch (error) {
         alert(error.message);
     }

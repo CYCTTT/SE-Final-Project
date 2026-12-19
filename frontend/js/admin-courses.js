@@ -1680,6 +1680,9 @@ async function loadWeeklyCalendar(anchorDateStr = null, clearPending = true) {
 }
 
 showCalendarButton.addEventListener("click", async () => {
+    if (!calendarSection.hidden && !confirmLeaveUnsavedCalendar()) {
+        return;
+    }
     courseFormSection.hidden = true;
     showMainView("calendar");
     syncAddButtonUI();

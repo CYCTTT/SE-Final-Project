@@ -64,24 +64,6 @@ main {
     padding: 0 20px;
 }
 
-.page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 15px;
-    margin-bottom: 25px;
-}
-
-.page-header h2 {
-    margin-bottom: 8px;
-    color: #17365d;
-    font-size: 28px;
-}
-
-.page-header p {
-    color: #666;
-}
-
 /* 表格外層卡片 */
 .content-card {
     padding: 25px;
@@ -156,10 +138,6 @@ td {
 
 @media (max-width: 650px) {
     .header-content,
-    .page-header {
-        flex-direction: column;
-        align-items: flex-start;
-    }
 
     .user-info {
         width: 100%;
