@@ -352,18 +352,6 @@ def create_course(data: CourseCreate, request: Request):
                 data.start_time,
                 data.end_time,
             )
-            _check_course_self_conflicts(
-                cur,
-                data.teacher_id,
-                data.preferred_room,
-                data.recurrence_type,
-                data.course_date,
-                data.weekday,
-                data.effective_start_date,
-                data.effective_end_date,
-                data.start_time,
-                data.end_time,
-            )
             _check_course_borrow_conflict(
                 cur,
                 data.preferred_room,
@@ -552,19 +540,6 @@ def update_course(
             _check_course_self_conflicts(
                 cur,
                 user_id,
-                data.preferred_room,
-                data.recurrence_type,
-                data.course_date,
-                data.weekday,
-                data.effective_start_date,
-                data.effective_end_date,
-                data.start_time,
-                data.end_time,
-                exclude_course_id=course_id,
-            )
-            _check_course_self_conflicts(
-                cur,
-                data.teacher_id,
                 data.preferred_room,
                 data.recurrence_type,
                 data.course_date,
@@ -1074,6 +1049,18 @@ def admin_create_course(data: AdminCourseCreate, request: Request):
     # 寫入資料庫
     with get_connection() as conn:
         with conn.cursor() as cur:
+            _check_course_self_conflicts(
+                cur,
+                data.teacher_id,
+                data.preferred_room,
+                data.recurrence_type,
+                data.course_date,
+                data.weekday,
+                data.effective_start_date,
+                data.effective_end_date,
+                data.start_time,
+                data.end_time,
+            )
             _check_course_borrow_conflict(
                 cur,
                 data.preferred_room,
@@ -1220,6 +1207,19 @@ def admin_update_course(
     # 更新課程資料
     with get_connection() as conn:
         with conn.cursor() as cur:
+            _check_course_self_conflicts(
+                cur,
+                data.teacher_id,
+                data.preferred_room,
+                data.recurrence_type,
+                data.course_date,
+                data.weekday,
+                data.effective_start_date,
+                data.effective_end_date,
+                data.start_time,
+                data.end_time,
+                exclude_course_id=course_id,
+            )
             _check_course_borrow_conflict(
                 cur,
                 data.preferred_room,

@@ -46,6 +46,22 @@ class BorrowRequestCreate(BaseModel):
     contact_phone: str = Field(default="", max_length=30)
 
 
+class BatchItemRequest(BaseModel):
+    item_id: int = Field(gt=0)
+    quantity: int = Field(default=1, gt=0)
+
+
+class BorrowBatchCreate(BaseModel):
+    """一次申請：可同時預約一間空間，並借用多項物品。"""
+    space_id: Optional[int] = Field(default=None, gt=0)
+    items: list[BatchItemRequest] = Field(default_factory=list, max_length=20)
+    borrow_date: date
+    start_time: time
+    end_time: time
+    purpose: str = Field(min_length=2, max_length=255)
+    contact_phone: str = Field(default="", max_length=30)
+
+
 class ReviewActionRequest(BaseModel):
     admin_note: str = Field(default="", max_length=500)
 
@@ -259,6 +275,59 @@ def _find_overlapping_courses(
         }
         for row in cur.fetchall()
     ]
+
+
+def _find_courses_in_week(
+    cur,
+    space_code: str,
+    space_name: str,
+    monday: date,
+    sunday: date,
+) -> dict[date, list[dict]]:
+    """一次查出指定空間在某一週內的排課，回傳 {日期: [課程...]}（避免每天各查一次）。"""
+    cur.execute(
+        """
+        SELECT c.id, c.course_name, c.start_time, c.end_time,
+               COALESCE(u.full_name, u.username) AS teacher_name,
+               c.recurrence_type, c.course_date, c.weekday,
+               c.effective_start_date, c.effective_end_date
+        FROM courses c
+        JOIN users u ON c.teacher_id = u.id
+        WHERE TRIM(COALESCE(c.preferred_room, '')) <> ''
+          AND (
+              LOWER(TRIM(c.preferred_room)) = LOWER(TRIM(%s))
+              OR LOWER(TRIM(c.preferred_room)) = LOWER(TRIM(%s))
+          )
+          AND (
+              (c.recurrence_type = 'single' AND c.course_date BETWEEN %s AND %s)
+              OR (
+                  c.recurrence_type = 'weekly'
+                  AND c.effective_start_date <= %s
+                  AND c.effective_end_date >= %s
+              )
+          )
+        ORDER BY c.start_time ASC
+        """,
+        (space_code, space_name, monday, sunday, sunday, monday),
+    )
+    result: dict[date, list[dict]] = {}
+    for row in cur.fetchall():
+        entry = {
+            "id": row[0],
+            "course_name": row[1],
+            "start_time": _format_time(row[2]),
+            "end_time": _format_time(row[3]),
+            "teacher_name": row[4],
+        }
+        for offset in range(7):
+            day = monday + timedelta(days=offset)
+            if row[5] == "single":
+                hit = row[6] == day
+            else:
+                hit = row[7] == offset and row[8] <= day <= row[9]
+            if hit:
+                result.setdefault(day, []).append(entry)
+    return result
 
 
 def _check_course_conflict_or_raise(
@@ -658,9 +727,165 @@ def check_availability(
     }
 
 
+@router.get("/week")
+def get_week_schedule(
+    target_type: Literal["space", "item"] = Query(...),
+    target_id: int = Query(..., gt=0),
+    week_start: date = Query(...),
+    user: dict = Depends(get_current_user),
+):
+    """以週為單位列出指定空間／物品的借用狀況（週一到週日），空間會一併列出排課。"""
+    monday = week_start - timedelta(days=week_start.weekday())
+    sunday = monday + timedelta(days=6)
+    fk_col = TARGET_CONFIG[target_type]["fk_col"]
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            target = _fetch_target(cur, target_type, target_id, for_update=False)
+            cur.execute(
+                f"""
+                SELECT id, borrow_date, start_time, end_time, quantity, status
+                FROM borrow_requests
+                WHERE target_type = %s
+                  AND {fk_col} = %s
+                  AND borrow_date BETWEEN %s AND %s
+                  AND status IN ('pending', 'approved', 'borrowed', 'cancel_requested')
+                ORDER BY borrow_date ASC, start_time ASC
+                """,
+                (target_type, target_id, monday, sunday),
+            )
+            booked_rows = cur.fetchall()
+
+            week_courses: dict[date, list[dict]] = {}
+            if target_type == "space":
+                week_courses = _find_courses_in_week(
+                    cur, target["code"], target["name"], monday, sunday
+                )
+
+            days = []
+            for offset in range(7):
+                day = monday + timedelta(days=offset)
+                course_slots = week_courses.get(day, [])
+                days.append(
+                    {
+                        "date": day.isoformat(),
+                        "weekday": offset,
+                        "booked_slots": [
+                            {
+                                "id": r[0],
+                                "start_time": _format_time(r[2]),
+                                "end_time": _format_time(r[3]),
+                                "quantity": r[4],
+                                "status": r[5],
+                            }
+                            for r in booked_rows
+                            if r[1] == day
+                        ],
+                        "course_slots": course_slots,
+                    }
+                )
+
+    return {
+        "target_type": target_type,
+        "target_id": target_id,
+        "target_code": target["code"],
+        "target_name": target["name"],
+        "total_quantity": target["total_quantity"],
+        "week_start": monday.isoformat(),
+        "week_end": sunday.isoformat(),
+        "days": days,
+    }
+
+
 # -------------------------
 # 使用者借用申請與紀錄 API
 # -------------------------
+def _insert_borrow_request(
+    cur,
+    user_id: int,
+    target_type: Literal["space", "item"],
+    target_id: int,
+    quantity: int,
+    borrow_date: date,
+    start_time: time,
+    end_time: time,
+    purpose: str,
+    contact_phone: str,
+    label_errors: bool = False,
+) -> dict:
+    """在目前交易中檢查並寫入一筆借用申請；label_errors 時錯誤訊息會加上項目名稱。"""
+    space_id = target_id if target_type == "space" else None
+    item_id = target_id if target_type == "item" else None
+
+    target = _fetch_target(cur, target_type, target_id, for_update=True)
+
+    try:
+        _ensure_target_available(target, target_type)
+
+        if quantity > target["total_quantity"]:
+            raise HTTPException(
+                status_code=400,
+                detail=f"借用數量不可超過總數（上限 {target['total_quantity']}）",
+            )
+
+        _check_capacity_or_raise(
+            cur,
+            target=target,
+            target_type=target_type,
+            borrow_date=borrow_date,
+            start_time=start_time,
+            end_time=end_time,
+            requested_qty=quantity,
+            statuses=("pending", "approved", "borrowed", "cancel_requested"),
+        )
+        if target_type == "space":
+            _check_course_conflict_or_raise(
+                cur,
+                target=target,
+                borrow_date=borrow_date,
+                start_time=start_time,
+                end_time=end_time,
+            )
+    except HTTPException as exc:
+        if label_errors:
+            raise HTTPException(
+                status_code=exc.status_code,
+                detail=f"【{target['name']}】{exc.detail}",
+            ) from None
+        raise
+
+    cur.execute(
+        """
+        INSERT INTO borrow_requests (
+            user_id, target_type, space_id, item_id, quantity,
+            borrow_date, start_time, end_time, purpose, contact_phone
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        RETURNING id, status, created_at
+        """,
+        (
+            user_id,
+            target_type,
+            space_id,
+            item_id,
+            quantity,
+            borrow_date,
+            start_time,
+            end_time,
+            purpose,
+            contact_phone,
+        ),
+    )
+    created = cur.fetchone()
+    return {
+        "id": created[0],
+        "status": created[1],
+        "created_at": created[2],
+        "target_type": target_type,
+        "target_name": target["name"],
+    }
+
+
 @router.post("/requests", status_code=201)
 def create_borrow_request(
     data: BorrowRequestCreate,
@@ -676,70 +901,89 @@ def create_borrow_request(
     if data.target_type == "space" and data.quantity != 1:
         raise HTTPException(status_code=400, detail="空間預約數量固定為 1")
 
-    space_id = data.target_id if data.target_type == "space" else None
-    item_id = data.target_id if data.target_type == "item" else None
-
     with get_connection() as conn:
         with conn.cursor() as cur:
-            target = _fetch_target(cur, data.target_type, data.target_id, for_update=True)
-            _ensure_target_available(target, data.target_type)
-
-            if data.quantity > target["total_quantity"]:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"借用數量不可超過總數（上限 {target['total_quantity']}）",
-                )
-
-            _check_capacity_or_raise(
+            created = _insert_borrow_request(
                 cur,
-                target=target,
+                user_id=user["user_id"],
                 target_type=data.target_type,
+                target_id=data.target_id,
+                quantity=data.quantity,
                 borrow_date=data.borrow_date,
                 start_time=data.start_time,
                 end_time=data.end_time,
-                requested_qty=data.quantity,
-                statuses=("pending", "approved", "borrowed", "cancel_requested"),
+                purpose=purpose,
+                contact_phone=contact_phone,
             )
-            if data.target_type == "space":
-                _check_course_conflict_or_raise(
-                    cur,
-                    target=target,
-                    borrow_date=data.borrow_date,
-                    start_time=data.start_time,
-                    end_time=data.end_time,
-                )
-
-            cur.execute(
-                """
-                INSERT INTO borrow_requests (
-                    user_id, target_type, space_id, item_id, quantity,
-                    borrow_date, start_time, end_time, purpose, contact_phone
-                )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                RETURNING id, status, created_at
-                """,
-                (
-                    user["user_id"],
-                    data.target_type,
-                    space_id,
-                    item_id,
-                    data.quantity,
-                    data.borrow_date,
-                    data.start_time,
-                    data.end_time,
-                    purpose,
-                    contact_phone,
-                ),
-            )
-            created = cur.fetchone()
 
     return {
         "message": "借用申請已送出，請等待管理員審核",
-        "request_id": created[0],
-        "status": created[1],
+        "request_id": created["id"],
+        "status": created["status"],
         "target_type": data.target_type,
-        "target_name": target["name"],
-        "created_at": created[2],
+        "target_name": created["target_name"],
+        "created_at": created["created_at"],
+    }
+
+
+@router.post("/requests/batch", status_code=201)
+def create_borrow_batch(
+    data: BorrowBatchCreate,
+    user: dict = Depends(get_current_user),
+):
+    """一次送出空間預約加多項物品借用；任何一項不通過，整批都不會建立。"""
+    purpose = data.purpose.strip()
+    contact_phone = data.contact_phone.strip()
+    if not purpose:
+        raise HTTPException(status_code=400, detail="借用事由不可為空")
+
+    if data.space_id is None and not data.items:
+        raise HTTPException(status_code=400, detail="請至少選擇一間空間或一項物品")
+
+    item_ids = [item.item_id for item in data.items]
+    if len(item_ids) != len(set(item_ids)):
+        raise HTTPException(status_code=400, detail="同一項物品不可重複選擇")
+
+    _validate_time_window(data.borrow_date, data.start_time, data.end_time)
+
+    targets: list[tuple[str, int, int]] = []
+    if data.space_id is not None:
+        targets.append(("space", data.space_id, 1))
+    for item in sorted(data.items, key=lambda i: i.item_id):
+        targets.append(("item", item.item_id, item.quantity))
+
+    created_list = []
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            for target_type, target_id, quantity in targets:
+                created_list.append(
+                    _insert_borrow_request(
+                        cur,
+                        user_id=user["user_id"],
+                        target_type=target_type,
+                        target_id=target_id,
+                        quantity=quantity,
+                        borrow_date=data.borrow_date,
+                        start_time=data.start_time,
+                        end_time=data.end_time,
+                        purpose=purpose,
+                        contact_phone=contact_phone,
+                        label_errors=True,
+                    )
+                )
+
+    return {
+        "message": f"已一次送出 {len(created_list)} 筆借用申請，請等待管理員審核",
+        "request_ids": [c["id"] for c in created_list],
+        "requests": [
+            {
+                "request_id": c["id"],
+                "target_type": c["target_type"],
+                "target_name": c["target_name"],
+                "status": c["status"],
+            }
+            for c in created_list
+        ],
     }
 
 

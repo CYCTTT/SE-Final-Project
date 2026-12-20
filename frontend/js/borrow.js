@@ -15,6 +15,23 @@ let currentTargetType = "space";
 let currentCatalogType = "space";
 let spacesCache = [];
 let itemsCache = [];
+const extraSelections = new Map(); // item_id -> quantity（同時借用的其他物品）
+let weekStartStr = null;           // 目前顯示週的星期一 (YYYY-MM-DD)
+let weekCacheKey = null;
+
+const WEEK_FIRST_HOUR = 7;
+const WEEK_LAST_HOUR = 22;
+const WEEK_HOUR_PX = 40;
+
+const extraItemsPanel = document.getElementById("extraItemsPanel");
+const extraItemsTitle = document.getElementById("extraItemsTitle");
+const extraItemsList = document.getElementById("extraItemsList");
+const weekCalendar = document.getElementById("weekCalendar");
+const weekRangeLabel = document.getElementById("weekRangeLabel");
+const weekViewTitle = document.getElementById("weekViewTitle");
+const weekPrevButton = document.getElementById("weekPrevButton");
+const weekNextButton = document.getElementById("weekNextButton");
+const weekTodayButton = document.getElementById("weekTodayButton");
 
 const welcomeMessage = document.getElementById("welcomeMessage");
 const backButton = document.getElementById("backButton");
@@ -70,6 +87,245 @@ function formatOptionName(code, name) {
     if (!safeCode) return safeName;
     if (safeName.startsWith(safeCode)) return safeName;
     return `${safeCode} - ${safeName}`;
+}
+
+function dateToStr(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function mondayOf(dateStr) {
+    const d = new Date(`${dateStr}T00:00:00`);
+    const diff = d.getDay() === 0 ? -6 : 1 - d.getDay();
+    d.setDate(d.getDate() + diff);
+    return dateToStr(d);
+}
+
+function addDays(dateStr, days) {
+    const d = new Date(`${dateStr}T00:00:00`);
+    d.setDate(d.getDate() + days);
+    return dateToStr(d);
+}
+
+function toMinutes(hhmm) {
+    const [h, m] = String(hhmm).slice(0, 5).split(":").map(Number);
+    return h * 60 + m;
+}
+
+// ===== 同時借用多項物品 =====
+function renderExtraItems() {
+    if (!extraItemsList) return;
+
+    const primaryItemId = currentTargetType === "item" ? Number(targetSelect.value) : null;
+    const candidates = itemsCache.filter(item => item.id !== primaryItemId);
+
+    // 已不在清單中的選擇一併移除
+    [...extraSelections.keys()].forEach(id => {
+        if (!candidates.some(item => item.id === id)) extraSelections.delete(id);
+    });
+
+    extraItemsTitle.textContent = currentTargetType === "space"
+        ? "同時借用物品（可多選，例如鑰匙、投影筆、筆電）"
+        : "再加借其他物品（可多選）";
+
+    extraItemsList.innerHTML = "";
+    if (candidates.length === 0) {
+        const p = document.createElement("p");
+        p.className = "muted-text";
+        p.textContent = "目前沒有其他可借用的物品。";
+        extraItemsList.appendChild(p);
+        return;
+    }
+
+    candidates.forEach(item => {
+        const checked = extraSelections.has(item.id);
+        const row = document.createElement("div");
+        row.className = "extra-item-row" + (checked ? " is-checked" : "");
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.id = `extraItem${item.id}`;
+        checkbox.checked = checked;
+
+        const label = document.createElement("label");
+        label.htmlFor = checkbox.id;
+        label.textContent = formatOptionName(item.code, item.name);
+        const small = document.createElement("small");
+        small.textContent = `${item.category || "物品"}｜庫存 ${item.total_quantity}`;
+        label.appendChild(small);
+
+        const qty = document.createElement("input");
+        qty.type = "number";
+        qty.min = "1";
+        qty.max = String(item.total_quantity);
+        qty.value = String(extraSelections.get(item.id) || 1);
+        qty.disabled = !checked;
+        qty.setAttribute("aria-label", `${item.name} 數量`);
+
+        checkbox.addEventListener("change", () => {
+            if (checkbox.checked) {
+                extraSelections.set(item.id, Math.max(1, Number(qty.value) || 1));
+            } else {
+                extraSelections.delete(item.id);
+            }
+            qty.disabled = !checkbox.checked;
+            row.classList.toggle("is-checked", checkbox.checked);
+        });
+        qty.addEventListener("change", () => {
+            const value = Math.min(item.total_quantity, Math.max(1, Number(qty.value) || 1));
+            qty.value = String(value);
+            if (extraSelections.has(item.id)) extraSelections.set(item.id, value);
+        });
+
+        row.append(checkbox, label, qty);
+        extraItemsList.appendChild(row);
+    });
+}
+
+// ===== 週檢視 =====
+function weekBlockText(slot, targetType) {
+    const base = `${slot.start_time}-${slot.end_time}`;
+    if (slot.kind === "course") {
+        return `${base} 排課：${slot.course_name}`;
+    }
+    const qty = targetType === "item" ? ` ×${slot.quantity}` : "";
+    return `${base} ${STATUS_LABELS[slot.status] || slot.status}${qty}`;
+}
+
+function renderWeekCalendar(data) {
+    const targetType = data.target_type;
+    const totalHeight = (WEEK_LAST_HOUR - WEEK_FIRST_HOUR) * WEEK_HOUR_PX;
+    const dayNames = ["週一", "週二", "週三", "週四", "週五", "週六", "週日"];
+    const todayStr = getTodayDateString();
+    const selectedDate = borrowDateInput.value;
+    const selStart = startTimeInput.value;
+    const selEnd = endTimeInput.value;
+
+    weekCalendar.innerHTML = "";
+    const grid = document.createElement("div");
+    grid.className = "week-calendar";
+
+    const corner = document.createElement("div");
+    corner.className = "week-head";
+    corner.textContent = "時間";
+    grid.appendChild(corner);
+
+    data.days.forEach(day => {
+        const head = document.createElement("button");
+        head.type = "button";
+        head.className = "week-head";
+        if (day.date === todayStr) head.classList.add("is-today");
+        if (day.date === selectedDate) head.classList.add("is-selected");
+        head.innerHTML = `${dayNames[day.weekday]}<small>${day.date.slice(5).replace("-", "/")}</small>`;
+        head.title = "點選即可把借用日期設為這一天";
+        head.addEventListener("click", () => {
+            borrowDateInput.value = day.date;
+            borrowDateInput.dispatchEvent(new Event("change"));
+        });
+        grid.appendChild(head);
+    });
+
+    const timeCol = document.createElement("div");
+    timeCol.className = "week-time-col";
+    timeCol.style.height = `${totalHeight}px`;
+    for (let h = WEEK_FIRST_HOUR; h <= WEEK_LAST_HOUR; h++) {
+        const label = document.createElement("span");
+        label.className = "week-time-label";
+        label.style.top = `${(h - WEEK_FIRST_HOUR) * WEEK_HOUR_PX}px`;
+        label.textContent = `${String(h).padStart(2, "0")}:00`;
+        timeCol.appendChild(label);
+    }
+    grid.appendChild(timeCol);
+
+    const place = (el, start, end) => {
+        const startMin = Math.max(toMinutes(start), WEEK_FIRST_HOUR * 60);
+        const endMin = Math.min(toMinutes(end), WEEK_LAST_HOUR * 60);
+        if (endMin <= startMin) return false;
+        el.style.top = `${((startMin - WEEK_FIRST_HOUR * 60) / 60) * WEEK_HOUR_PX}px`;
+        el.style.height = `${Math.max(((endMin - startMin) / 60) * WEEK_HOUR_PX, 18)}px`;
+        return true;
+    };
+
+    data.days.forEach(day => {
+        const col = document.createElement("div");
+        col.className = "week-day-col" + (day.date === selectedDate ? " is-selected" : "");
+        col.style.height = `${totalHeight}px`;
+
+        const slots = [
+            ...day.booked_slots.map(s => ({ ...s, kind: "booking" })),
+            ...day.course_slots.map(c => ({ ...c, kind: "course" }))
+        ];
+        slots.forEach(slot => {
+            const block = document.createElement("div");
+            block.className = `week-block ${slot.kind === "course" ? "is-course" : `is-${slot.status}`}`;
+            block.textContent = weekBlockText(slot, targetType);
+            block.title = block.textContent;
+            if (place(block, slot.start_time, slot.end_time)) col.appendChild(block);
+        });
+
+        if (day.date === selectedDate && selStart && selEnd && selEnd > selStart) {
+            const mark = document.createElement("div");
+            mark.className = "week-block-selected";
+            if (place(mark, selStart, selEnd)) col.appendChild(mark);
+        }
+
+        grid.appendChild(col);
+    });
+
+    weekCalendar.appendChild(grid);
+}
+
+async function refreshWeekView(force = false) {
+    if (!weekCalendar) return;
+
+    const targetId = Number(targetSelect.value);
+    if (!targetId) {
+        weekCalendar.innerHTML = '<p class="week-empty-note">請先選擇要查看的空間或物品。</p>';
+        weekRangeLabel.textContent = "";
+        return;
+    }
+
+    if (!weekStartStr) {
+        weekStartStr = mondayOf(borrowDateInput.value || getTodayDateString());
+    }
+
+    const key = `${currentTargetType}:${targetId}:${weekStartStr}`;
+    if (!force && key === weekCacheKey && weekCalendar.firstChild) {
+        // 同一週同一項目：只重繪（更新目前選取的日期與時段標示）
+        if (weekCalendar._lastData) renderWeekCalendar(weekCalendar._lastData);
+        return;
+    }
+
+    try {
+        const params = new URLSearchParams({
+            target_type: currentTargetType,
+            target_id: String(targetId),
+            week_start: weekStartStr
+        });
+        const response = await fetch(`${API_URL}/borrow/week?${params.toString()}`, {
+            credentials: "include"
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.detail || "無法取得週借用狀況");
+        }
+
+        weekCacheKey = key;
+        weekCalendar._lastData = data;
+        weekViewTitle.textContent = `${formatOptionName(data.target_code, data.target_name)} 的週借用狀況`;
+        weekRangeLabel.textContent = `${data.week_start} ～ ${data.week_end}（週一至週日）`;
+        renderWeekCalendar(data);
+    } catch (error) {
+        weekCalendar.innerHTML = "";
+        const p = document.createElement("p");
+        p.className = "week-empty-note";
+        p.textContent = error.message;
+        weekCalendar.appendChild(p);
+    }
+}
+
+function shiftWeek(days) {
+    weekStartStr = addDays(weekStartStr || mondayOf(getTodayDateString()), days);
+    refreshWeekView();
 }
 
 async function checkLogin() {
@@ -169,6 +425,7 @@ function updateSelectedTargetInfo() {
 }
 
 async function checkSlotAvailability() {
+    refreshWeekView();
     const targetId = Number(targetSelect.value);
     const borrowDate = borrowDateInput.value;
     const startTime = startTimeInput.value;
@@ -339,6 +596,8 @@ function setTargetType(type) {
     }
     renderTargetOptions();
     renderCatalogTable();
+    renderExtraItems();
+    weekCacheKey = null;
 }
 
 function switchMainTab(tabName) {
@@ -385,6 +644,11 @@ async function loadMyRequests() {
 
         historyMessage.textContent = `共找到 ${data.length} 筆借用紀錄。`;
 
+        const batchCounts = {};
+        data.forEach(req => {
+            batchCounts[req.created_at] = (batchCounts[req.created_at] || 0) + 1;
+        });
+
         data.forEach(req => {
             const tr = document.createElement("tr");
 
@@ -396,6 +660,9 @@ async function loadMyRequests() {
 
             const nameTd = document.createElement("td");
             nameTd.textContent = formatOptionName(req.target_code, req.target_name);
+            if (batchCounts[req.created_at] > 1) {
+                nameTd.textContent += `（同一次申請共 ${batchCounts[req.created_at]} 項）`;
+            }
 
             const qtyTd = document.createElement("td");
             qtyTd.textContent = String(req.quantity);
@@ -454,6 +721,7 @@ async function cancelRequest(requestId, status) {
         }
 
         alert(data.message);
+        weekCacheKey = null;
         await Promise.all([loadMyRequests(), checkSlotAvailability()]);
     } catch (error) {
         alert(error.message);
@@ -466,19 +734,43 @@ borrowForm.addEventListener("submit", async event => {
     formMessage.textContent = "送出中...";
     submitBorrowButton.disabled = true;
 
-    const payload = {
-        target_type: currentTargetType,
-        target_id: Number(targetSelect.value),
-        quantity: currentTargetType === "space" ? 1 : (Number(quantityInput.value) || 1),
+    const common = {
         borrow_date: borrowDateInput.value,
         start_time: startTimeInput.value,
         end_time: endTimeInput.value,
         purpose: purposeInput.value.trim(),
         contact_phone: contactPhoneInput.value.trim()
     };
+    const extras = [...extraSelections.entries()].map(([item_id, quantity]) => ({ item_id, quantity }));
+    const useBatch = extras.length > 0;
+
+    let url = `${API_URL}/borrow/requests`;
+    let payload;
+    if (useBatch) {
+        url = `${API_URL}/borrow/requests/batch`;
+        const items = [...extras];
+        if (currentTargetType === "item") {
+            items.unshift({
+                item_id: Number(targetSelect.value),
+                quantity: Number(quantityInput.value) || 1
+            });
+        }
+        payload = {
+            space_id: currentTargetType === "space" ? Number(targetSelect.value) : null,
+            items,
+            ...common
+        };
+    } else {
+        payload = {
+            target_type: currentTargetType,
+            target_id: Number(targetSelect.value),
+            quantity: currentTargetType === "space" ? 1 : (Number(quantityInput.value) || 1),
+            ...common
+        };
+    }
 
     try {
-        const response = await fetch(`${API_URL}/borrow/requests`, {
+        const response = await fetch(url, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             credentials: "include",
@@ -491,8 +783,13 @@ borrowForm.addEventListener("submit", async event => {
         }
 
         formMessage.className = "form-message success";
-        formMessage.textContent = `${data.message}（申請編號 #${data.request_id}）`;
+        formMessage.textContent = useBatch
+            ? `${data.message}（申請編號 ${data.request_ids.map(id => `#${id}`).join("、")}）`
+            : `${data.message}（申請編號 #${data.request_id}）`;
         purposeInput.value = "";
+        extraSelections.clear();
+        renderExtraItems();
+        weekCacheKey = null;
         await Promise.all([loadMyRequests(), checkSlotAvailability()]);
     } catch (error) {
         formMessage.className = "form-message error";
@@ -510,10 +807,22 @@ mainTabButtons.forEach(btn => {
 
 targetSelect.addEventListener("change", () => {
     updateSelectedTargetInfo();
+    renderExtraItems();
     checkSlotAvailability();
 });
 
-borrowDateInput.addEventListener("change", checkSlotAvailability);
+borrowDateInput.addEventListener("change", () => {
+    if (borrowDateInput.value) {
+        weekStartStr = mondayOf(borrowDateInput.value);
+    }
+    checkSlotAvailability();
+});
+weekPrevButton.addEventListener("click", () => shiftWeek(-7));
+weekNextButton.addEventListener("click", () => shiftWeek(7));
+weekTodayButton.addEventListener("click", () => {
+    weekStartStr = mondayOf(getTodayDateString());
+    refreshWeekView();
+});
 startTimeInput.addEventListener("change", checkSlotAvailability);
 endTimeInput.addEventListener("change", checkSlotAvailability);
 quantityInput.addEventListener("change", checkSlotAvailability);
@@ -523,6 +832,7 @@ searchCatalogButton.addEventListener("click", async () => {
     try {
         await loadSpacesAndItems(catalogKeyword.value.trim());
         renderCatalogTable();
+        renderExtraItems();
     } catch (error) {
         alert(error.message);
     }

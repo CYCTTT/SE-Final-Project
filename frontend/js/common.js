@@ -1,11 +1,13 @@
 // 共用前端設定與身分驗證工具
 
+// 本機 Live Server（5500）或直接開 html 檔時連本機 8000；其餘（含 Vercel 線上環境）走同源網址
 const API_URL = (
-    window.location.protocol.startsWith("http") &&
-    window.location.port === "8000"
+    window.location.protocol === "file:" ||
+    ((window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") &&
+        window.location.port !== "8000")
 )
-    ? window.location.origin
-    : `${window.location.protocol.startsWith("https") ? "https:" : "http:"}//${window.location.hostname || "127.0.0.1"}:8000`;
+    ? "http://127.0.0.1:8000"
+    : window.location.origin;
 
 function getHomeByRole(role) {
     if (role === "admin") return "admin.html";

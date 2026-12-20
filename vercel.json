@@ -1,0 +1,10 @@
+{
+  "builds": [
+    { "src": "main.py", "use": "@vercel/python" },
+    { "src": "frontend/**", "use": "@vercel/static" }
+  ],
+  "routes": [
+    { "src": "/(auth|spaces|borrow|courses|admin|items|users)(/.*)?", "dest": "main.py" },
+    { "src": "/(.*)", "dest": "frontend/$1" }
+  ]
+}

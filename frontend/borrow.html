@@ -148,6 +148,14 @@
                         </div>
                     </div>
 
+                    <div class="extra-items-panel" id="extraItemsPanel">
+                        <div class="extra-items-header">
+                            <strong id="extraItemsTitle">同時借用物品（可多選）</strong>
+                            <span class="muted-text">勾選後會與本次預約一併送出，每項物品可指定數量；任何一項無法借用時整批都不會送出。</span>
+                        </div>
+                        <div id="extraItemsList" class="extra-items-list"></div>
+                    </div>
+
                     <div id="targetDetailBox" class="info-box">
                         請選擇要借用的空間或物品以檢視詳細資訊。
                     </div>
@@ -166,6 +174,27 @@
                         <span id="formMessage" class="form-message"></span>
                     </div>
                 </form>
+            </section>
+
+            <section class="content-card" id="weekViewCard">
+                <div class="section-header">
+                    <h3 id="weekViewTitle">本週借用狀況</h3>
+                    <div class="filter-bar">
+                        <button type="button" id="weekPrevButton" class="secondary-btn">← 上一週</button>
+                        <button type="button" id="weekTodayButton" class="secondary-btn">回到本週</button>
+                        <button type="button" id="weekNextButton" class="secondary-btn">下一週 →</button>
+                    </div>
+                </div>
+                <p id="weekRangeLabel" class="muted-text">選擇空間或物品後，這裡會以週為單位顯示借用與排課狀況。</p>
+                <div class="week-legend">
+                    <span><i class="week-dot is-pending"></i>審核中</span>
+                    <span><i class="week-dot is-approved"></i>已核准</span>
+                    <span><i class="week-dot is-borrowed"></i>借出中</span>
+                    <span><i class="week-dot is-cancel_requested"></i>取消審核中</span>
+                    <span><i class="week-dot is-course"></i>已排課</span>
+                    <span><i class="week-dot is-selected"></i>您目前選的時段</span>
+                </div>
+                <div id="weekCalendar" class="week-calendar-wrap"></div>
             </section>
 
             <section class="content-card">
