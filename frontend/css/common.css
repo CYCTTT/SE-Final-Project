@@ -27,6 +27,19 @@ textarea {
     font-size: 14.5px;
 }
 
+input:not([type="checkbox"]):not([type="radio"]):focus,
+select:focus,
+textarea:focus {
+    outline: none;
+    border-color: #315b8a;
+    box-shadow: 0 0 0 3px rgba(49, 91, 138, 0.15);
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #94a3b8;
+}
+
 /* =========================
    統一頂部深藍導覽列（高度、寬度、字級全站一致）
    ========================= */

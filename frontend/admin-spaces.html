@@ -70,6 +70,13 @@
             margin: 0;
         }
 
+        .toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
         #searchInput {
             padding: 9px 12px;
             border: 1px solid #ccd4df;
@@ -77,6 +84,13 @@
             width: 260px;
             max-width: 100%;
             font-size: 14px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .table-hint {
+            margin: 0 0 12px;
+            font-size: 13px;
+            color: #64748b;
         }
 
         .table-wrapper {
@@ -86,21 +100,27 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 650px;
+            min-width: 820px;
         }
 
         th,
         td {
-            padding: 12px 10px;
+            padding: 12px 12px;
             text-align: left;
             border-bottom: 1px solid #e8edf2;
             font-size: 14px;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        tbody tr:hover {
+            background-color: #f8fafc;
         }
 
         th {
             background-color: #edf2f8;
             color: #17365d;
-            white-space: nowrap;
+            font-weight: 700;
         }
 
         td.actions {
@@ -108,7 +128,42 @@
         }
 
         td.actions button {
-            margin-right: 5px;
+            padding: 6px 12px;
+            font-size: 13px;
+            margin-right: 6px;
+        }
+
+        td.actions button:last-child {
+            margin-right: 0;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+
+        .badge-success {
+            background-color: #e5f4e9;
+            color: #246238;
+        }
+
+        .badge-warning {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-danger {
+            background-color: #fbe8e8;
+            color: #a32f2f;
+        }
+
+        .badge-neutral {
+            background-color: #edf2f7;
+            color: #475569;
         }
 
         .form-grid {
@@ -123,24 +178,67 @@
             gap: 7px;
         }
 
+        .form-field.full-width {
+            grid-column: 1 / -1;
+        }
+
         .form-field label {
             font-weight: bold;
             font-size: 14px;
             color: #17365d;
         }
 
-        .form-field input,
+        .required-mark {
+            color: #b83b45;
+            margin-left: 3px;
+        }
+
+        .form-field input:not([type="checkbox"]),
         .form-field textarea {
             width: 100%;
-            padding: 10px;
+            padding: 10px 12px;
             border: 1px solid #ccd4df;
             border-radius: 6px;
             font-size: 14px;
+            color: #263445;
+            background-color: #ffffff;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .form-field input:not([type="checkbox"]):focus,
+        .form-field textarea:focus,
+        #searchInput:focus {
+            outline: none;
+            border-color: #315b86;
+            box-shadow: 0 0 0 3px rgba(49, 91, 134, 0.15);
         }
 
         .form-field textarea {
             min-height: 90px;
             resize: vertical;
+        }
+
+        .checkbox-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 41px;
+            padding: 0 2px;
+            font-weight: normal !important;
+            cursor: pointer;
+        }
+
+        .checkbox-wrapper input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #315b86;
+            cursor: pointer;
+            margin: 0;
+        }
+
+        .checkbox-wrapper span {
+            font-size: 14px;
+            color: #263445;
         }
 
         .form-actions {
@@ -211,11 +309,11 @@
             <div class="toolbar">
                 <h2>教室資料列表</h2>
 
-                <div>
+                <div class="toolbar-actions">
                     <input
                         type="text"
                         id="searchInput"
-                        placeholder="搜尋教室資料..."
+                        placeholder="搜尋教室代碼、名稱、設備..."
                     >
 
                     <button type="button" class="secondary" id="refreshButton">
@@ -223,6 +321,8 @@
                     </button>
                 </div>
             </div>
+
+            <p class="table-hint">列表顯示主要欄位；如需檢視或修改設備、使用備註與空間介紹，請點選該列「編輯」。</p>
 
             <p id="loadingMessage">正在載入教室資料...</p>
             <p id="emptyMessage" class="hidden">目前沒有教室資料。</p>

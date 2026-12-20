@@ -1,4 +1,3 @@
-
 // 使用 FastAPI 同源網址；若使用 Live Server，則連接 8000 port
 const API_BASE =
     location.port === "5500"
@@ -30,6 +29,64 @@ const submitButton = document.getElementById("submitButton");
 const cancelButton = document.getElementById("cancelButton");
 
 const searchInput = document.getElementById("searchInput");
+
+
+// -------------------------
+// 列表精簡顯示設定（方案 A：只顯示重點欄位，長內容點「編輯」檢視）
+// -------------------------
+const PREFERRED_TABLE_FIELDS = [
+    "space_code",
+    "code",
+    "room_code",
+    "name",
+    "room_name",
+    "building",
+    "floor",
+    "capacity",
+    "space_type",
+    "type",
+    "status",
+    "is_borrowable"
+];
+
+function getVisibleTableFields() {
+    const preferred = PREFERRED_TABLE_FIELDS.filter(name =>
+        fieldNames.includes(name)
+    );
+    return preferred.length > 0 ? preferred : fieldNames;
+}
+
+
+// -------------------------
+// 預設下拉建議選項（可點選也可自行輸入）
+// -------------------------
+const DEFAULT_OPTIONS = {
+    building: ["管理學院", "人文學院", "科技學院", "教育學院"],
+    floor: ["B1", "1F", "2F", "3F", "4F", "5F"],
+    status: ["可用", "維修中", "停用", "僅限預約"],
+    space_type: ["一般教室", "電腦教室", "階梯教室", "會議室", "研討室", "實驗室"],
+    type: ["一般教室", "電腦教室", "階梯教室", "會議室", "研討室", "實驗室"],
+    manager: ["管理學院辦公室", "資管系辦", "財金系辦", "國企系辦", "經濟系辦"]
+};
+
+const FIELD_PLACEHOLDERS = {
+    space_code: "例：管212",
+    code: "例：管212",
+    room_code: "例：管212",
+    name: "例：管院 212 教室",
+    room_name: "例：管院 212 教室",
+    building: "選擇或輸入大樓",
+    floor: "選擇或輸入樓層，例：2F",
+    capacity: "例：40",
+    space_type: "選擇或輸入空間類型",
+    type: "選擇或輸入空間類型",
+    equipment: "例：投影機、麥克風、冷氣",
+    status: "選擇或輸入狀態",
+    manager: "選擇或輸入管理單位",
+    usage_notes: "選填：借用注意事項或限制說明",
+    description: "選填：空間特色與環境介紹",
+    image_url: "選填：圖片網址或路徑"
+};
 
 
 // -------------------------
@@ -72,7 +129,7 @@ function showMessage(text, type = "success") {
 
 
 // -------------------------
-// 欄位名稱
+// 欄位名稱（中文化）
 // -------------------------
 function getFieldLabel(name) {
     const labels = {
@@ -86,6 +143,9 @@ function getFieldLabel(name) {
         room_name: "教室名稱",
         floor: "樓層",
         type: "空間類型",
+        space_type: "空間類型",
+        equipment: "教室設備",
+        is_borrowable: "開放借用",
         capacity: "容納人數",
         manager: "管理單位",
         usage_notes: "使用備註",
@@ -101,6 +161,28 @@ function getFieldLabel(name) {
 }
 
 
+function getCheckboxText(name) {
+    const texts = {
+        is_borrowable: "允許使用者預約借用"
+    };
+    return texts[name] || "啟用";
+}
+
+
+function getDatalistOptions(fieldName) {
+    const key = fieldName.toLowerCase();
+    const defaults = DEFAULT_OPTIONS[key];
+    if (!defaults) return null;
+
+    // 合併「預設選項」與「資料庫現有值」，並去除重複與空白
+    const existing = spaces
+        .map(s => (s[fieldName] ?? "").toString().trim())
+        .filter(Boolean);
+
+    return Array.from(new Set([...defaults, ...existing]));
+}
+
+
 function isSystemField(name) {
     return [
         "created_at",
@@ -112,7 +194,6 @@ function isSystemField(name) {
 
 async function checkAdmin() {
     const userData = await apiRequest("/auth/me");
-
     const user = userData.user || userData;
 
     if (user.role !== "admin") {
@@ -129,11 +210,8 @@ async function checkAdmin() {
 // -------------------------
 async function loadSchema() {
     const schema = await apiRequest("/spaces/schema");
-
     primaryKey = schema.primary_key;
-
     fieldDefinitions = schema.fields || [];
-
     fieldNames = fieldDefinitions.map(field => field.name);
 }
 
@@ -170,13 +248,61 @@ async function loadSpaces() {
 
 
 // -------------------------
-// 顯示教室表格
+// 狀態與布林標籤樣式
+// -------------------------
+function createBadge(text, variant) {
+    const span = document.createElement("span");
+    span.className = `badge badge-${variant}`;
+    span.textContent = text;
+    return span;
+}
+
+function renderCellContent(td, field, value) {
+    if (value === null || value === undefined || value === "") {
+        td.textContent = "-";
+        return;
+    }
+
+    if (typeof value === "boolean") {
+        td.appendChild(
+            createBadge(value ? "是" : "否", value ? "success" : "neutral")
+        );
+        return;
+    }
+
+    if (field.toLowerCase() === "status") {
+        const str = String(value).trim();
+        let variant = "neutral";
+        if (str === "可用" || str === "開放") {
+            variant = "success";
+        } else if (str.includes("維修") || str.includes("僅限")) {
+            variant = "warning";
+        } else if (str.includes("停用") || str.includes("關閉")) {
+            variant = "danger";
+        }
+        td.appendChild(createBadge(str, variant));
+        return;
+    }
+
+    if (field.toLowerCase() === "capacity") {
+        td.textContent = `${value} 人`;
+        return;
+    }
+
+    td.textContent = String(value);
+}
+
+
+// -------------------------
+// 顯示教室表格（精簡重點欄位）
 // -------------------------
 function renderTable() {
     spaceTableHead.innerHTML = "";
     spaceTableBody.innerHTML = "";
 
-    if (fieldNames.length === 0) {
+    const visibleFields = getVisibleTableFields();
+
+    if (visibleFields.length === 0) {
         emptyMessage.textContent = "無法取得 spaces 資料表欄位。";
         emptyMessage.classList.remove("hidden");
         return;
@@ -184,7 +310,7 @@ function renderTable() {
 
     const headerRow = document.createElement("tr");
 
-    fieldNames.forEach(field => {
+    visibleFields.forEach(field => {
         const th = document.createElement("th");
         th.textContent = getFieldLabel(field);
         headerRow.appendChild(th);
@@ -198,6 +324,7 @@ function renderTable() {
 
     const keyword = searchInput.value.trim().toLowerCase();
 
+    // 搜尋仍支援所有欄位（包含設備、備註、介紹等）
     const filteredSpaces = spaces.filter(space =>
         Object.values(space).some(value =>
             String(value ?? "").toLowerCase().includes(keyword)
@@ -207,15 +334,9 @@ function renderTable() {
     filteredSpaces.forEach(space => {
         const tr = document.createElement("tr");
 
-        fieldNames.forEach(field => {
+        visibleFields.forEach(field => {
             const td = document.createElement("td");
-            const value = space[field];
-
-            td.textContent =
-                value === null || value === undefined
-                    ? "-"
-                    : String(value);
-
+            renderCellContent(td, field, space[field]);
             tr.appendChild(td);
         });
 
@@ -293,22 +414,52 @@ function renderForm(space = null) {
     submitButton.disabled = false;
 
     editableFields.forEach(field => {
-        const wrapper = document.createElement("div");
-        wrapper.className = "form-field";
+        const fieldKey = field.name.toLowerCase();
+        const isLongText =
+            fieldKey.includes("description") ||
+            fieldKey.includes("notes") ||
+            fieldKey.includes("remark");
 
+        const wrapper = document.createElement("div");
+        wrapper.className = isLongText
+            ? "form-field full-width"
+            : "form-field";
+
+        const inputId = `field-${field.name}`;
         const label = document.createElement("label");
+        label.htmlFor = inputId;
         label.textContent = getFieldLabel(field.name);
 
         const currentValue = space ? space[field.name] : null;
         const dataType = (field.data_type || "").toLowerCase();
 
+        if (field.nullable === false && dataType !== "boolean") {
+            const requiredMark = document.createElement("span");
+            requiredMark.className = "required-mark";
+            requiredMark.textContent = "*";
+            label.appendChild(requiredMark);
+        }
+
         let input;
+        let controlElement;
+        let datalistEl = null;
 
         if (dataType === "boolean") {
             input = document.createElement("input");
             input.type = "checkbox";
+            input.id = inputId;
             input.checked = currentValue === true;
             input.dataset.type = "boolean";
+
+            const checkboxWrap = document.createElement("label");
+            checkboxWrap.className = "checkbox-wrapper";
+            checkboxWrap.htmlFor = inputId;
+
+            const textSpan = document.createElement("span");
+            textSpan.textContent = getCheckboxText(fieldKey);
+
+            checkboxWrap.append(input, textSpan);
+            controlElement = checkboxWrap;
 
         } else if (
             [
@@ -324,8 +475,10 @@ function renderForm(space = null) {
             input = document.createElement("input");
             input.type = "number";
             input.step = "any";
+            input.id = inputId;
             input.value = currentValue ?? "";
             input.dataset.type = "number";
+            controlElement = input;
 
         } else if (
             dataType.includes("date") ||
@@ -333,33 +486,58 @@ function renderForm(space = null) {
         ) {
             input = document.createElement("input");
             input.type = "text";
+            input.id = inputId;
             input.placeholder = "請依資料庫格式輸入日期或時間";
             input.value = currentValue ?? "";
             input.dataset.type = "string";
+            controlElement = input;
 
-        } else if (
-            field.name.toLowerCase().includes("description") ||
-            field.name.toLowerCase().includes("notes") ||
-            field.name.toLowerCase().includes("remark")
-        ) {
+        } else if (isLongText) {
             input = document.createElement("textarea");
+            input.id = inputId;
             input.value = currentValue ?? "";
             input.dataset.type = "string";
+            controlElement = input;
 
         } else {
             input = document.createElement("input");
             input.type = "text";
+            input.id = inputId;
             input.value = currentValue ?? "";
             input.dataset.type = "string";
+
+            // 支援下拉選單＋自由輸入（datalist）
+            const options = getDatalistOptions(field.name);
+            if (options && options.length > 0) {
+                const listId = `datalist-${field.name}`;
+                input.setAttribute("list", listId);
+
+                datalistEl = document.createElement("datalist");
+                datalistEl.id = listId;
+                options.forEach(optValue => {
+                    const opt = document.createElement("option");
+                    opt.value = optValue;
+                    datalistEl.appendChild(opt);
+                });
+            }
+
+            controlElement = input;
         }
 
         input.name = field.name;
+
+        if (!input.placeholder && FIELD_PLACEHOLDERS[fieldKey]) {
+            input.placeholder = FIELD_PLACEHOLDERS[fieldKey];
+        }
 
         if (field.nullable === false && dataType !== "boolean") {
             input.required = true;
         }
 
-        wrapper.append(label, input);
+        wrapper.append(label, controlElement);
+        if (datalistEl) {
+            wrapper.appendChild(datalistEl);
+        }
         formFields.appendChild(wrapper);
     });
 
@@ -373,7 +551,7 @@ function renderForm(space = null) {
 
     } else {
         formTitle.textContent = "新增教室";
-        formDescription.textContent = "請填寫新教室資料。";
+        formDescription.textContent = "請填寫新教室資料（標示 * 為必填）。";
 
         submitButton.textContent = "新增教室";
         cancelButton.classList.add("hidden");
