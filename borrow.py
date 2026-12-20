@@ -1138,9 +1138,26 @@ def _review_request_status(
     admin_note: str,
     verify_conflict: bool = False,
 ) -> dict:
-    note = admin_note.strip()
     with get_connection() as conn:
         with conn.cursor() as cur:
+            return _review_request_with_cursor(
+                cur, request_id, admin_id, new_status,
+                allowed_from_statuses, admin_note, verify_conflict,
+            )
+
+
+def _review_request_with_cursor(
+    cur,
+    request_id: int,
+    admin_id: int,
+    new_status: str,
+    allowed_from_statuses: tuple[str, ...],
+    admin_note: str,
+    verify_conflict: bool = False,
+) -> dict:
+    note = admin_note.strip()
+    if True:
+        if True:
             cur.execute(
                 """
                 SELECT id, target_type, space_id, item_id, quantity,
@@ -1277,6 +1294,50 @@ def admin_mark_returned(
         verify_conflict=False,
     )
     return {"message": "已登記歸還完成", **result}
+
+
+class BatchReviewRequest(BaseModel):
+    request_ids: list[int] = Field(min_length=1, max_length=50)
+    admin_note: str = Field(default="", max_length=255)
+
+
+BATCH_REVIEW_ACTIONS = {
+    "approve": ("approved", ("pending",), True, "核准"),
+    "reject": ("rejected", ("pending",), False, "駁回"),
+    "checkout": ("borrowed", ("approved",), False, "註記領用"),
+    "return": ("returned", ("borrowed", "approved"), False, "登記歸還"),
+}
+
+
+@router.post("/admin/request-batches/{action}")
+def admin_review_batch(
+    action: str,
+    payload: BatchReviewRequest,
+    admin_id: int = Depends(require_admin),
+):
+    """同一次申請（多項借用）一次審核。全部成功才會寫入，任一筆失敗整批回復。"""
+    if action not in BATCH_REVIEW_ACTIONS:
+        raise HTTPException(status_code=404, detail="不支援的批次操作")
+    new_status, allowed, verify, label = BATCH_REVIEW_ACTIONS[action]
+
+    ids = sorted(set(payload.request_ids))
+    done = []
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            for rid in ids:
+                try:
+                    done.append(
+                        _review_request_with_cursor(
+                            cur, rid, admin_id, new_status, allowed,
+                            payload.admin_note, verify,
+                        )
+                    )
+                except HTTPException as exc:
+                    raise HTTPException(
+                        status_code=exc.status_code,
+                        detail=f"申請 #{rid}：{exc.detail}（整批未執行）",
+                    )
+    return {"message": f"已整批{label}，共 {len(done)} 筆", "count": len(done), "results": done}
 
 
 @router.patch("/admin/requests/{request_id}/cancel-approve")

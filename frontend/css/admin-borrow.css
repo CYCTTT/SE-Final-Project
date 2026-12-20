@@ -468,3 +468,7 @@ th {
         align-items: stretch;
     }
 }
+
+/* 管理端：同一次申請的整批審核 */
+.batch-tag { color: #5b7088; font-size: 12px; }
+.batch-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }

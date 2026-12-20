@@ -9,7 +9,7 @@ async function checkAdmin() {
         return;
     }
 
-    welcomeMessage.textContent = formatWelcomeText(currentUser);
+    welcomeMessage.textContent = formatWelcomeText(data);
 }
 
 setupLogout(logoutButton);

@@ -15,7 +15,7 @@ async function checkAdmin() {
         return false;
     }
 
-    welcomeMessage.textContent = formatWelcomeText(currentUser);
+    welcomeMessage.textContent = formatWelcomeText(data);
     return true;
 }
 

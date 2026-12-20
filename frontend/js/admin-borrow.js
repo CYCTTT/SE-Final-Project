@@ -71,7 +71,7 @@ async function checkAdmin() {
     if (!data) {
         return false;
     }
-    welcomeMessage.textContent = formatWelcomeText(currentUser);
+    welcomeMessage.textContent = formatWelcomeText(data);
     return true;
 }
 
@@ -183,8 +183,20 @@ function renderFilteredRequests() {
 
     requestsMessage.textContent = `符合條件：共 ${filtered.length} 筆（總申請數 ${allRequests.length} 筆）`;
 
+    // 同一位申請人、同一次送出（created_at 相同）、同狀態的多筆申請視為「同一批」
+    const batchKey = req => `${req.applicant_username}|${req.created_at}|${req.status}`;
+    const batchGroups = new Map();
+    filtered.forEach(req => {
+        const key = batchKey(req);
+        if (!batchGroups.has(key)) batchGroups.set(key, []);
+        batchGroups.get(key).push(req);
+    });
+    const batchHeadShown = new Set();
+
     filtered.forEach(req => {
         const tr = document.createElement("tr");
+        const group = batchGroups.get(batchKey(req));
+        const isBatch = group.length > 1;
 
         const idTd = document.createElement("td");
         idTd.textContent = `#${req.id}`;
@@ -197,6 +209,13 @@ function renderFilteredRequests() {
 
         const itemTd = document.createElement("td");
         itemTd.textContent = `${req.target_code} ${req.target_name}`;
+        if (isBatch) {
+            const tag = document.createElement("small");
+            tag.className = "batch-tag";
+            tag.textContent = `同一次申請共 ${group.length} 項`;
+            itemTd.appendChild(document.createElement("br"));
+            itemTd.appendChild(tag);
+        }
 
         const qtyTd = document.createElement("td");
         qtyTd.textContent = String(req.quantity);
@@ -264,6 +283,27 @@ function renderFilteredRequests() {
             actionTd.textContent = "—";
         }
 
+        // 同批第一列提供「整批」操作按鈕
+        const batchActions = {
+            pending: [["approve", "整批核准", "approve-button"], ["reject", "整批駁回", "reject-button"]],
+            approved: [["checkout", "整批領用", "checkout-button"]],
+            borrowed: [["return", "整批歸還", "return-button"]]
+        }[req.status];
+        if (isBatch && batchActions && !batchHeadShown.has(batchKey(req))) {
+            batchHeadShown.add(batchKey(req));
+            const wrap = document.createElement("div");
+            wrap.className = "batch-actions";
+            batchActions.forEach(([action, text, cls]) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = cls;
+                btn.textContent = `${text}（${group.length}）`;
+                btn.addEventListener("click", () => openReviewModal(req, action, group));
+                wrap.appendChild(btn);
+            });
+            actionTd.appendChild(wrap);
+        }
+
         tr.append(idTd, applicantTd, typeTd, itemTd, qtyTd, timeTd, purposeTd, statusTd, noteTd, actionTd);
         requestsTableBody.appendChild(tr);
     });
@@ -304,7 +344,7 @@ const confirmReviewModalBtn = document.getElementById("confirmReviewModalBtn");
 
 let activeReviewContext = null;
 
-function openReviewModal(req, action) {
+function openReviewModal(req, action, group = null) {
     const configMap = {
         approve: { label: "核准借用申請", theme: "is-approve", btnClass: "approve-button" },
         reject: { label: "駁回借用申請", theme: "is-reject", btnClass: "reject-button" },
@@ -314,10 +354,18 @@ function openReviewModal(req, action) {
         "cancel-reject": { label: "拒絕取消申請", theme: "is-reject", btnClass: "reject-button" }
     };
     const cfg = configMap[action];
-    activeReviewContext = { req, action, label: cfg.label };
+    const batchLabels = { approve: "整批核准", reject: "整批駁回", checkout: "整批註記領用", return: "整批登記歸還" };
+    const isBatchAction = Boolean(group && group.length > 1);
+    activeReviewContext = {
+        req, action,
+        label: isBatchAction ? batchLabels[action] : cfg.label,
+        group: isBatchAction ? group : null
+    };
 
     reviewModalHeader.className = `modal-header ${cfg.theme}`;
-    reviewModalTitle.textContent = `${cfg.label}（#${req.id}）`;
+    reviewModalTitle.textContent = isBatchAction
+        ? `${batchLabels[action]}（${group.length} 筆：${group.map(r => `#${r.id}`).join("、")}）`
+        : `${cfg.label}（#${req.id}）`;
     confirmReviewModalBtn.className = cfg.btnClass;
     confirmReviewModalBtn.textContent = `確認${cfg.label.slice(0, 4)}`;
     confirmReviewModalBtn.disabled = false;
@@ -330,6 +378,9 @@ function openReviewModal(req, action) {
         ["借用時段", `${req.borrow_date} ${req.start_time} - ${req.end_time}`],
         ["申請事由", req.contact_phone ? `${req.purpose}（電話：${req.contact_phone}）` : req.purpose]
     ];
+    if (isBatchAction) {
+        rows[1] = ["借用項目", group.map(r => `${r.target_code} ${r.target_name} × ${r.quantity}`).join("；")];
+    }
     rows.forEach(([label, value]) => {
         const div = document.createElement("div");
         const strong = document.createElement("strong");
@@ -366,19 +417,26 @@ confirmReviewModalBtn.addEventListener("click", async () => {
         return;
     }
 
-    const { req, action, label } = activeReviewContext;
+    const { req, action, label, group } = activeReviewContext;
     const note = reviewNoteInput.value.trim();
 
     confirmReviewModalBtn.disabled = true;
     confirmReviewModalBtn.textContent = "處理中...";
 
     try {
-        const response = await fetch(`${API_URL}/borrow/admin/requests/${req.id}/${action}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            credentials: "include",
-            body: JSON.stringify({ admin_note: note })
-        });
+        const response = group
+            ? await fetch(`${API_URL}/borrow/admin/request-batches/${action}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({ request_ids: group.map(r => r.id), admin_note: note })
+            })
+            : await fetch(`${API_URL}/borrow/admin/requests/${req.id}/${action}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({ admin_note: note })
+            });
         const data = await response.json();
         if (!response.ok) {
             throw new Error(data.detail || `${label}失敗`);
