@@ -9,11 +9,12 @@
     <style>
         /* 讓左右雙欄排版在寬螢幕有足夠空間 */
         main.wide-main {
-            max-width: 1480px;
-            width: 96%;
+            max-width: 1520px;
+            width: 100%;
             margin: 0 auto;
-            padding-left: 16px;
-            padding-right: 16px;
+            padding-left: 96px;   /* 避開左側「☰ 選單」浮動按鈕 */
+            padding-right: 24px;
+            box-sizing: border-box;
         }
 
         @media (max-width: 720px) {
