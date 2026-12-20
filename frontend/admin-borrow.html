@@ -7,6 +7,13 @@
     <link rel="stylesheet" href="css/common.css">
     <link rel="stylesheet" href="css/admin-borrow.css">
     <style>
+        /* 放寬頁面寬度，並預留左側浮動「≡ 選單」按鈕空間避免擋到標題 */
+        main.wide-main {
+            max-width: 1560px;
+            padding-left: 96px;
+            padding-right: 24px;
+        }
+
         /* 讓新增空間／物品的表單欄位都有清楚的標籤與整齊排版 */
         .inline-form-labeled {
             display: grid;
@@ -50,9 +57,87 @@
             padding: 9px 14px;
             font-weight: 700;
         }
+
+        /* 空間與物品管理共用：左側寬列表、右側精巧新增表單（避免出現水平捲軸） */
+        .resource-split-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 295px;
+            gap: 18px;
+            align-items: start;
+        }
+
+        .resource-split-layout .table-container {
+            overflow-x: auto;
+        }
+
+        /* 覆蓋 admin-borrow.css 原本的 min-width: 780px，讓表格自然撐滿左側、不需橫向捲動 */
+        .resource-split-layout table {
+            min-width: 0;
+            width: 100%;
+            table-layout: auto;
+        }
+
+        .resource-split-layout th,
+        .resource-split-layout td {
+            padding: 10px 8px;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        .resource-split-layout td button {
+            padding: 6px 10px;
+            font-size: 12.5px;
+            white-space: nowrap;
+        }
+
+        .resource-side-form {
+            position: sticky;
+            top: 20px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            padding: 16px;
+            margin-bottom: 0;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+        }
+
+        .resource-side-form-title {
+            grid-column: 1 / -1;
+            margin: 0 0 2px;
+            font-size: 15.5px;
+            color: #17365d;
+        }
+
+        .resource-side-form .form-field-wide,
+        .resource-side-form .form-submit-wrap {
+            grid-column: 1 / -1;
+        }
+
+        .resource-side-form .form-submit-wrap {
+            margin-top: 4px;
+        }
+
+        @media (max-width: 1120px) {
+            .resource-split-layout {
+                grid-template-columns: 1fr;
+            }
+            .resource-side-form {
+                position: static;
+            }
+        }
+
         @media (max-width: 720px) {
+            main.wide-main {
+                padding-left: 20px;
+                padding-right: 20px;
+            }
             .inline-form-labeled .form-field-wide {
                 grid-column: span 1;
+            }
+            .resource-side-form {
+                grid-template-columns: 1fr;
             }
         }
     </style>
@@ -70,7 +155,7 @@
         </div>
     </header>
 
-    <main>
+    <main class="wide-main">
         <div class="page-header">
             <h2>空間與物品借用審核</h2>
             <p>審核使用者的空間預約與物品借用申請、登記領用與歸還，並管理可借用資源。</p>
@@ -181,117 +266,151 @@
             </div>
         </section>
 
-        <!-- 分頁二：可借用空間管理 -->
+        <!-- 分頁二：可借用空間管理（左寬列表、右快速新增表單） -->
         <section id="spacesTabPanel" class="content-card" hidden>
             <div class="section-header">
                 <h3>可借用空間管理</h3>
                 <button id="refreshResourcesButton" type="button" class="secondary-btn">重新載入資源</button>
             </div>
 
-            <form id="createSpaceForm" class="inline-form-labeled">
-                <div class="form-field">
-                    <label for="spaceCode">空間代碼 *</label>
-                    <input type="text" id="spaceCode" placeholder="例：CM-501" required>
+            <div class="resource-split-layout">
+                <!-- 左側：現有空間列表 -->
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>代碼</th>
+                                <th>名稱</th>
+                                <th>位置</th>
+                                <th>容量</th>
+                                <th>設備</th>
+                                <th>狀態</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="spacesTableBody"></tbody>
+                    </table>
                 </div>
-                <div class="form-field">
-                    <label for="spaceName">空間名稱 *</label>
-                    <input type="text" id="spaceName" placeholder="例：管院研討室" required>
-                </div>
-                <div class="form-field">
-                    <label for="spaceBuilding">棟別</label>
-                    <input type="text" id="spaceBuilding" value="管理學院一號館" placeholder="例：管理學院一號館">
-                </div>
-                <div class="form-field">
-                    <label for="spaceFloor">樓層</label>
-                    <input type="text" id="spaceFloor" value="1F" placeholder="例：1F">
-                </div>
-                <div class="form-field">
-                    <label for="spaceCapacity">容納人數 *</label>
-                    <input type="number" id="spaceCapacity" min="1" value="10" placeholder="人數" required>
-                </div>
-                <div class="form-field">
-                    <label for="spaceType">空間類型</label>
-                    <input type="text" id="spaceType" value="研討室" placeholder="例：研討室、一般教室">
-                </div>
-                <div class="form-field form-field-wide">
-                    <label for="spaceEquipment">設備說明</label>
-                    <input type="text" id="spaceEquipment" placeholder="例：投影機、麥克風、白板（選填）">
-                </div>
-                <div class="form-submit-wrap">
-                    <button type="submit">＋ 新增空間</button>
-                </div>
-            </form>
 
-            <div class="table-container">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>代碼</th>
-                            <th>名稱</th>
-                            <th>位置</th>
-                            <th>容量</th>
-                            <th>設備</th>
-                            <th>狀態</th>
-                            <th>操作</th>
-                        </tr>
-                    </thead>
-                    <tbody id="spacesTableBody"></tbody>
-                </table>
+                <!-- 右側：快速新增空間表單（與教室資料管理統一欄位選項） -->
+                <form id="createSpaceForm" class="inline-form-labeled resource-side-form">
+                    <h4 class="resource-side-form-title">快速新增可借用空間</h4>
+                    <div class="form-field">
+                        <label for="spaceCode">空間代碼 *</label>
+                        <input type="text" id="spaceCode" placeholder="例：管212" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="spaceName">空間名稱 *</label>
+                        <input type="text" id="spaceName" placeholder="例：管院 212 教室" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="spaceBuilding">大樓</label>
+                        <input type="text" id="spaceBuilding" list="borrowBuildingList" value="管理學院一號館" placeholder="選擇或輸入大樓">
+                        <datalist id="borrowBuildingList">
+                            <option value="管理學院一號館"></option>
+                            <option value="管理學院二號館"></option>
+                            <option value="管理學院"></option>
+                            <option value="人文學院"></option>
+                            <option value="科技學院"></option>
+                            <option value="教育學院"></option>
+                        </datalist>
+                    </div>
+                    <div class="form-field">
+                        <label for="spaceFloor">樓層</label>
+                        <input type="text" id="spaceFloor" list="borrowFloorList" value="1F" placeholder="選擇或輸入樓層">
+                        <datalist id="borrowFloorList">
+                            <option value="B1"></option>
+                            <option value="1F"></option>
+                            <option value="2F"></option>
+                            <option value="3F"></option>
+                            <option value="4F"></option>
+                            <option value="5F"></option>
+                        </datalist>
+                    </div>
+                    <div class="form-field">
+                        <label for="spaceCapacity">容納人數 *</label>
+                        <input type="number" id="spaceCapacity" min="1" value="10" placeholder="例：40" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="spaceType">空間類型</label>
+                        <input type="text" id="spaceType" list="borrowTypeList" value="研討室" placeholder="選擇或輸入空間類型">
+                        <datalist id="borrowTypeList">
+                            <option value="一般教室"></option>
+                            <option value="電腦教室"></option>
+                            <option value="階梯教室"></option>
+                            <option value="會議室"></option>
+                            <option value="研討室"></option>
+                            <option value="實驗室"></option>
+                        </datalist>
+                    </div>
+                    <div class="form-field form-field-wide">
+                        <label for="spaceEquipment">教室設備</label>
+                        <input type="text" id="spaceEquipment" placeholder="例：投影機、麥克風、冷氣（選填）">
+                    </div>
+                    <div class="form-submit-wrap">
+                        <button type="submit">＋ 新增空間</button>
+                    </div>
+                </form>
             </div>
         </section>
 
-        <!-- 分頁三：可借用物品管理 -->
+        <!-- 分頁三：可借用物品管理（左寬列表、右新增物品表單） -->
         <section id="itemsTabPanel" class="content-card" hidden>
             <div class="section-header">
                 <h3>可借用物品管理</h3>
                 <button id="refreshItemsButton" type="button" class="secondary-btn">重新載入資源</button>
             </div>
 
-            <form id="createItemForm" class="inline-form-labeled">
-                <div class="form-field">
-                    <label for="itemCode">物品代碼 *</label>
-                    <input type="text" id="itemCode" placeholder="例：ITEM-09" required>
+            <div class="resource-split-layout">
+                <!-- 左側：現有物品列表 -->
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>代碼</th>
+                                <th>名稱</th>
+                                <th>分類</th>
+                                <th>總數量</th>
+                                <th>領取地點</th>
+                                <th>狀態</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemsTableBody"></tbody>
+                    </table>
                 </div>
-                <div class="form-field">
-                    <label for="itemName">物品名稱 *</label>
-                    <input type="text" id="itemName" placeholder="例：無線麥克風" required>
-                </div>
-                <div class="form-field">
-                    <label for="itemCategory">分類</label>
-                    <input type="text" id="itemCategory" value="視聽設備" placeholder="例：視聽設備">
-                </div>
-                <div class="form-field">
-                    <label for="itemQuantity">總數量 *</label>
-                    <input type="number" id="itemQuantity" min="1" value="1" placeholder="數量" required>
-                </div>
-                <div class="form-field">
-                    <label for="itemLocation">領取地點</label>
-                    <input type="text" id="itemLocation" value="管院院辦櫃台" placeholder="例：管院院辦櫃台">
-                </div>
-                <div class="form-field form-field-wide">
-                    <label for="itemDescription">物品說明</label>
-                    <input type="text" id="itemDescription" placeholder="例：含電池兩顆與接收器（選填）">
-                </div>
-                <div class="form-submit-wrap">
-                    <button type="submit">＋ 新增物品</button>
-                </div>
-            </form>
 
-            <div class="table-container">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>代碼</th>
-                            <th>名稱</th>
-                            <th>分類</th>
-                            <th>總數量</th>
-                            <th>領取地點</th>
-                            <th>狀態</th>
-                            <th>操作</th>
-                        </tr>
-                    </thead>
-                    <tbody id="itemsTableBody"></tbody>
-                </table>
+                <!-- 右側：快速新增物品表單 -->
+                <form id="createItemForm" class="inline-form-labeled resource-side-form">
+                    <h4 class="resource-side-form-title">快速新增可借用物品</h4>
+                    <div class="form-field">
+                        <label for="itemCode">物品代碼 *</label>
+                        <input type="text" id="itemCode" placeholder="例：ITEM-09" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="itemName">物品名稱 *</label>
+                        <input type="text" id="itemName" placeholder="例：無線麥克風" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="itemCategory">分類</label>
+                        <input type="text" id="itemCategory" value="視聽設備" placeholder="例：視聽設備">
+                    </div>
+                    <div class="form-field">
+                        <label for="itemQuantity">總數量 *</label>
+                        <input type="number" id="itemQuantity" min="1" value="1" placeholder="數量" required>
+                    </div>
+                    <div class="form-field form-field-wide">
+                        <label for="itemLocation">領取地點</label>
+                        <input type="text" id="itemLocation" value="管院院辦櫃台" placeholder="例：管院院辦櫃台">
+                    </div>
+                    <div class="form-field form-field-wide">
+                        <label for="itemDescription">物品說明</label>
+                        <input type="text" id="itemDescription" placeholder="例：含電池兩顆與接收器（選填）">
+                    </div>
+                    <div class="form-submit-wrap">
+                        <button type="submit">＋ 新增物品</button>
+                    </div>
+                </form>
             </div>
         </section>
     </main>

@@ -7,6 +7,14 @@
     <link rel="stylesheet" href="css/common.css">
 
     <style>
+        /* 讓左右雙欄排版在寬螢幕有足夠空間 */
+        @media (max-width: 720px) {
+            main.wide-main {
+                padding-left: 20px;
+                padding-right: 20px;
+            }
+        }
+
         .primary {
             background-color: #315b86;
             color: #ffffff;
@@ -43,12 +51,26 @@
             background-color: #c8def4;
         }
 
+        /* 左側列表、右側表單 */
+        .split-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.45fr) minmax(360px, 430px);
+            gap: 20px;
+            align-items: start;
+        }
+
         .panel {
             background-color: #ffffff;
             border-radius: 10px;
-            padding: 24px;
-            margin-bottom: 22px;
+            padding: 22px;
             box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        #formPanel {
+            position: sticky;
+            top: 20px;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
         }
 
         .panel h2 {
@@ -63,7 +85,7 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 12px;
-            margin-bottom: 18px;
+            margin-bottom: 14px;
         }
 
         .toolbar h2 {
@@ -81,7 +103,7 @@
             padding: 9px 12px;
             border: 1px solid #ccd4df;
             border-radius: 6px;
-            width: 260px;
+            width: 240px;
             max-width: 100%;
             font-size: 14px;
             transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -100,15 +122,15 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 820px;
+            min-width: 720px;
         }
 
         th,
         td {
-            padding: 12px 12px;
+            padding: 11px 10px;
             text-align: left;
             border-bottom: 1px solid #e8edf2;
-            font-size: 14px;
+            font-size: 13.5px;
             white-space: nowrap;
             vertical-align: middle;
         }
@@ -128,9 +150,9 @@
         }
 
         td.actions button {
-            padding: 6px 12px;
+            padding: 6px 11px;
             font-size: 13px;
-            margin-right: 6px;
+            margin-right: 5px;
         }
 
         td.actions button:last-child {
@@ -166,16 +188,17 @@
             color: #475569;
         }
 
+        /* 右側表單：緊湊雙欄 */
         .form-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 16px;
+            gap: 12px;
         }
 
         .form-field {
             display: flex;
             flex-direction: column;
-            gap: 7px;
+            gap: 5px;
         }
 
         .form-field.full-width {
@@ -184,7 +207,7 @@
 
         .form-field label {
             font-weight: bold;
-            font-size: 14px;
+            font-size: 13px;
             color: #17365d;
         }
 
@@ -196,10 +219,10 @@
         .form-field input:not([type="checkbox"]),
         .form-field textarea {
             width: 100%;
-            padding: 10px 12px;
+            padding: 9px 10px;
             border: 1px solid #ccd4df;
             border-radius: 6px;
-            font-size: 14px;
+            font-size: 13.5px;
             color: #263445;
             background-color: #ffffff;
             transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -214,7 +237,7 @@
         }
 
         .form-field textarea {
-            min-height: 90px;
+            min-height: 76px;
             resize: vertical;
         }
 
@@ -222,29 +245,35 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            min-height: 41px;
+            min-height: 38px;
             padding: 0 2px;
             font-weight: normal !important;
             cursor: pointer;
         }
 
         .checkbox-wrapper input[type="checkbox"] {
-            width: 18px;
-            height: 18px;
+            width: 17px;
+            height: 17px;
             accent-color: #315b86;
             cursor: pointer;
             margin: 0;
         }
 
         .checkbox-wrapper span {
-            font-size: 14px;
+            font-size: 13.5px;
             color: #263445;
         }
 
         .form-actions {
             display: flex;
             gap: 10px;
-            margin-top: 20px;
+            margin-top: 16px;
+        }
+
+        .form-actions button {
+            flex: 1;
+            padding: 10px 14px;
+            font-weight: 700;
         }
 
         .message {
@@ -277,7 +306,18 @@
             padding: 16px 0;
         }
 
-        @media (max-width: 650px) {
+        @media (max-width: 1080px) {
+            .split-layout {
+                grid-template-columns: 1fr;
+            }
+
+            #formPanel {
+                position: static;
+                max-height: none;
+            }
+        }
+
+        @media (max-width: 560px) {
             .form-grid {
                 grid-template-columns: 1fr;
             }
@@ -297,69 +337,73 @@
         </div>
     </header>
 
-    <main>
+    <main class="wide-main">
         <div class="page-header">
             <h2>教室資料管理</h2>
-            <p>檢視、搜尋、新增與編輯管院各教室與空間基本資料。</p>
+            <p>左側檢視現有教室（依教室代碼升冪排序），右側同步新增或編輯空間資料。</p>
         </div>
 
         <div id="message" class="message"></div>
 
-        <section class="panel">
-            <div class="toolbar">
-                <h2>教室資料列表</h2>
+        <div class="split-layout">
+            <!-- 左側：現有教室列表 -->
+            <section class="panel">
+                <div class="toolbar">
+                    <h2>教室資料列表</h2>
 
-                <div class="toolbar-actions">
-                    <input
-                        type="text"
-                        id="searchInput"
-                        placeholder="搜尋教室代碼、名稱、設備..."
-                    >
+                    <div class="toolbar-actions">
+                        <input
+                            type="text"
+                            id="searchInput"
+                            placeholder="搜尋教室代碼、名稱、設備..."
+                        >
 
-                    <button type="button" class="secondary" id="refreshButton">
-                        重新整理
-                    </button>
+                        <button type="button" class="secondary" id="refreshButton">
+                            重新整理
+                        </button>
+                    </div>
                 </div>
-            </div>
 
-            <p class="table-hint">列表顯示主要欄位；如需檢視或修改設備、使用備註與空間介紹，請點選該列「編輯」。</p>
+                <p class="table-hint">列表顯示主要欄位並依代碼由小到大排序；點選「編輯」可在右側查看或修改完整設備與備註。</p>
 
-            <p id="loadingMessage">正在載入教室資料...</p>
-            <p id="emptyMessage" class="hidden">目前沒有教室資料。</p>
+                <p id="loadingMessage">正在載入教室資料...</p>
+                <p id="emptyMessage" class="hidden">目前沒有教室資料。</p>
 
-            <div class="table-wrapper">
-                <table id="spaceTable" class="hidden">
-                    <thead id="spaceTableHead"></thead>
-                    <tbody id="spaceTableBody"></tbody>
-                </table>
-            </div>
-        </section>
-
-        <section class="panel" id="formPanel">
-            <h2 id="formTitle">新增教室</h2>
-
-            <p id="formDescription">
-                請填寫教室資料。
-            </p>
-
-            <form id="spaceForm">
-                <div id="formFields" class="form-grid"></div>
-
-                <div class="form-actions">
-                    <button type="submit" class="primary" id="submitButton">
-                        新增教室
-                    </button>
-
-                    <button
-                        type="button"
-                        class="secondary hidden"
-                        id="cancelButton"
-                    >
-                        取消編輯
-                    </button>
+                <div class="table-wrapper">
+                    <table id="spaceTable" class="hidden">
+                        <thead id="spaceTableHead"></thead>
+                        <tbody id="spaceTableBody"></tbody>
+                    </table>
                 </div>
-            </form>
-        </section>
+            </section>
+
+            <!-- 右側：新增／編輯表單 -->
+            <section class="panel" id="formPanel">
+                <h2 id="formTitle">新增教室</h2>
+
+                <p id="formDescription">
+                    請填寫教室資料。
+                </p>
+
+                <form id="spaceForm">
+                    <div id="formFields" class="form-grid"></div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="primary" id="submitButton">
+                            新增教室
+                        </button>
+
+                        <button
+                            type="button"
+                            class="secondary hidden"
+                            id="cancelButton"
+                        >
+                            取消編輯
+                        </button>
+                    </div>
+                </form>
+            </section>
+        </div>
     </main>
 
     <script src="js/common.js"></script>

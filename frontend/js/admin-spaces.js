@@ -58,10 +58,30 @@ function getVisibleTableFields() {
 
 
 // -------------------------
-// 預設下拉建議選項（可點選也可自行輸入）
+// 統一教室代碼自然排序（升冪：管112 → 管113 → 管212）
+// -------------------------
+function getSpaceSortKey(space) {
+    const keyField = ["space_code", "code", "room_code", "name", "room_name"].find(
+        f => space[f] !== undefined && space[f] !== null && String(space[f]).trim() !== ""
+    );
+    return keyField ? String(space[keyField]).trim() : String(space[primaryKey] ?? "");
+}
+
+function sortSpacesAscending(list) {
+    return [...list].sort((a, b) =>
+        getSpaceSortKey(a).localeCompare(getSpaceSortKey(b), "zh-Hant", {
+            numeric: true,
+            sensitivity: "base"
+        })
+    );
+}
+
+
+// -------------------------
+// 預設下拉建議選項（可點選也可自行輸入，兩頁統一）
 // -------------------------
 const DEFAULT_OPTIONS = {
-    building: ["管理學院", "人文學院", "科技學院", "教育學院"],
+    building: ["管理學院一號館", "管理學院二號館", "管理學院", "人文學院", "科技學院", "教育學院"],
     floor: ["B1", "1F", "2F", "3F", "4F", "5F"],
     status: ["可用", "維修中", "停用", "僅限預約"],
     space_type: ["一般教室", "電腦教室", "階梯教室", "會議室", "研討室", "實驗室"],
@@ -83,9 +103,9 @@ const FIELD_PLACEHOLDERS = {
     equipment: "例：投影機、麥克風、冷氣",
     status: "選擇或輸入狀態",
     manager: "選擇或輸入管理單位",
-    usage_notes: "選填：借用注意事項或限制說明",
-    description: "選填：空間特色與環境介紹",
-    image_url: "選填：圖片網址或路徑"
+    usage_notes: "借用注意事項或限制說明",
+    description: "空間特色與環境介紹",
+    image_url: "圖片網址或路徑"
 };
 
 
@@ -217,7 +237,7 @@ async function loadSchema() {
 
 
 // -------------------------
-// 載入教室資料
+// 載入教室資料（統一升冪排序）
 // -------------------------
 async function loadSpaces() {
     loadingMessage.classList.remove("hidden");
@@ -233,7 +253,7 @@ async function loadSpaces() {
             throw new Error("後端回傳的教室資料格式不正確");
         }
 
-        spaces = result;
+        spaces = sortSpacesAscending(result);
 
         renderTable();
         renderForm();
@@ -273,7 +293,7 @@ function renderCellContent(td, field, value) {
     if (field.toLowerCase() === "status") {
         const str = String(value).trim();
         let variant = "neutral";
-        if (str === "可用" || str === "開放") {
+        if (str === "可用" || str === "開放" || str === "開放中") {
             variant = "success";
         } else if (str.includes("維修") || str.includes("僅限")) {
             variant = "warning";
@@ -294,7 +314,7 @@ function renderCellContent(td, field, value) {
 
 
 // -------------------------
-// 顯示教室表格（精簡重點欄位）
+// 顯示教室表格（精簡重點欄位，升冪排序）
 // -------------------------
 function renderTable() {
     spaceTableHead.innerHTML = "";
@@ -432,8 +452,9 @@ function renderForm(space = null) {
 
         const currentValue = space ? space[field.name] : null;
         const dataType = (field.data_type || "").toLowerCase();
+        const isRequired = field.nullable === false && dataType !== "boolean";
 
-        if (field.nullable === false && dataType !== "boolean") {
+        if (isRequired) {
             const requiredMark = document.createElement("span");
             requiredMark.className = "required-mark";
             requiredMark.textContent = "*";
@@ -527,10 +548,12 @@ function renderForm(space = null) {
         input.name = field.name;
 
         if (!input.placeholder && FIELD_PLACEHOLDERS[fieldKey]) {
-            input.placeholder = FIELD_PLACEHOLDERS[fieldKey];
+            input.placeholder = isRequired
+                ? FIELD_PLACEHOLDERS[fieldKey]
+                : `選填：${FIELD_PLACEHOLDERS[fieldKey]}`;
         }
 
-        if (field.nullable === false && dataType !== "boolean") {
+        if (isRequired) {
             input.required = true;
         }
 
@@ -619,9 +642,12 @@ function startEdit(space) {
 
     renderForm(space);
 
-    document.getElementById("formPanel").scrollIntoView({
-        behavior: "smooth"
-    });
+    const formPanel = document.getElementById("formPanel");
+    if (window.innerWidth <= 1080) {
+        formPanel.scrollIntoView({ behavior: "smooth" });
+    } else {
+        formPanel.scrollTop = 0;
+    }
 }
 
 
