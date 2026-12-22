@@ -2,8 +2,6 @@
 -- PostgreSQL database dump
 --
 
-\restrict lxF2uKLc2svBsH7cHKVIApG9CyBipJLrnyMOUdGzmWP4WIBFeyBuO1TpyrKk5RB
-
 -- Dumped from database version 18.7 (fc890652)
 -- Dumped by pg_dump version 18.7
 
@@ -368,6 +366,4 @@ ALTER TABLE ONLY public.users
 --
 -- PostgreSQL database dump complete
 --
-
-\unrestrict lxF2uKLc2svBsH7cHKVIApG9CyBipJLrnyMOUdGzmWP4WIBFeyBuO1TpyrKk5RB
 
