@@ -716,19 +716,41 @@ const closeModalButton = document.getElementById("closeModal");
 // 360° 全景瀏覽設定
 // =========================
 
+const DEFAULT_TEST_PANORAMA_URL = "https://pannellum.org/images/alma.jpg";
+
 // 依教室代碼對應本地 360° 全景圖（放置於 /frontend/panoramas/<code>.jpg）
-// 若尚未拍攝該教室照片，可先將預設全景圖放在 /frontend/panoramas/default.jpg
-function getPanoramaImageUrl(space) {
+// 若尚未拍攝該教室照片，會依序嘗試 /frontend/panoramas/default.jpg 與測試全景圖
+async function resolvePanoramaImageUrl(space) {
   if (space && space.panorama_url) {
     return space.panorama_url;
   }
+
   const code = String(space && (space.code || space.room_code) || "")
     .trim()
     .toUpperCase()
     .replace(/[^A-Z0-9_-]/g, "");
-  return code
-    ? `/frontend/panoramas/${code}.jpg`
-    : "/frontend/panoramas/default.jpg";
+
+  const candidates = [];
+  if (code) {
+    candidates.push(`/frontend/panoramas/${code}.jpg`);
+  }
+  candidates.push("/frontend/panoramas/default.jpg");
+
+  for (const url of candidates) {
+    try {
+      const res = await fetch(url, { method: "HEAD" });
+      if (res.ok) {
+        const contentType = res.headers.get("content-type") || "";
+        if (contentType.startsWith("image/")) {
+          return url;
+        }
+      }
+    } catch {
+      // 忽略單一路徑檢查失敗，改用下一個備援路徑
+    }
+  }
+
+  return DEFAULT_TEST_PANORAMA_URL;
 }
 
 const panoramaModal = document.getElementById("panoramaModal");
@@ -832,7 +854,7 @@ let photoRequestId = 0;
 // 360° 全景瀏覽功能
 // =========================
 
-function openPanorama(space) {
+async function openPanorama(space) {
   if (typeof pannellum === "undefined") {
     alert("360° 全景套件載入失敗，請確認網路連線後重新整理頁面。");
     return;
@@ -851,9 +873,10 @@ function openPanorama(space) {
   panoramaViewerElement.replaceChildren();
 
   try {
+    const panoramaUrl = await resolvePanoramaImageUrl(space);
     panoramaViewer = pannellum.viewer("panoramaViewer", {
       type: "equirectangular",
-      panorama: getPanoramaImageUrl(space),
+      panorama: panoramaUrl,
       autoLoad: true,
       pitch: 0,
       yaw: 0,
