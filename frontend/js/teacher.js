@@ -356,7 +356,7 @@ function renderCourseListView() {
             `上課時間：${course.start_time.slice(0, 5)}～${course.end_time.slice(0, 5)}`;
 
         item.querySelector(".course-room").textContent =
-            `教室：${course.preferred_room || "未指定"}`;
+            `教室：${formatRoomPreferences(course)}`;
 
         item.querySelector(".editCourseButton").addEventListener("click", () => {
             editCourse(course);
@@ -1000,7 +1000,7 @@ function renderTeacherTimetable(anchorDateStr) {
             if (heightPx >= 54) {
                 const metaDiv = document.createElement("div");
                 metaDiv.className = "timeline-event-meta";
-                metaDiv.textContent = `教室：${course.preferred_room || "未指定"}`;
+                metaDiv.textContent = `教室：${formatRoomPreferences(course)}`;
                 card.appendChild(metaDiv);
             }
 
@@ -1050,6 +1050,8 @@ function editCourse(course) {
 
     document.getElementById("preferredRoom").value =
         course.preferred_room || "";
+    document.getElementById("preferredRoom2").value = course.preferred_room_2 || "";
+    document.getElementById("preferredRoom3").value = course.preferred_room_3 || "";
 
     courseFormTitle.textContent = "修改課程";
     submitCourseButton.textContent = "儲存修改";
@@ -1201,7 +1203,9 @@ courseForm.addEventListener("submit", async event => {
         effective_end_date: type === "weekly" ? endDate.value || null : null,
         start_time: startTimeVal,
         end_time: endTimeVal,
-        preferred_room: document.getElementById("preferredRoom").value.trim() || null
+        preferred_room: document.getElementById("preferredRoom").value.trim() || null,
+        preferred_room_2: document.getElementById("preferredRoom2").value.trim() || null,
+        preferred_room_3: document.getElementById("preferredRoom3").value.trim() || null
     };
 
     const isEditing = Boolean(id);

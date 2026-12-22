@@ -27,6 +27,16 @@ function getRoleLabel(role) {
     return "訪客模式";
 }
 
+// 教室志願顯示：「管457（備選：管312、管331）」；未填寫為「未指定」
+function formatRoomPreferences(course) {
+    const first = (course.preferred_room || "").trim();
+    if (!first) return "未指定";
+    const backups = [course.preferred_room_2, course.preferred_room_3]
+        .map(room => (room || "").trim())
+        .filter(Boolean);
+    return backups.length ? `${first}（備選：${backups.join("、")}）` : first;
+}
+
 function formatWelcomeText(user) {
     if (!user) return "訪客模式";
     const roleMap = {

@@ -540,9 +540,16 @@
                     </div>
                 </div>
 
-                <label for="preferredRoom">希望使用的教室</label>
+                <label for="preferredRoom">希望使用的教室（第 1 志願）</label>
                 <input type="text" id="preferredRoom" list="spacesDatalist" placeholder="可從清單選擇或自行輸入（例如：管457）">
                 <datalist id="spacesDatalist"></datalist>
+
+                <label for="preferredRoom2">第 2 志願教室（選填）</label>
+                <input type="text" id="preferredRoom2" list="spacesDatalist" maxlength="100" placeholder="第 1 志願排不到時的備選">
+
+                <label for="preferredRoom3">第 3 志願教室（選填）</label>
+                <input type="text" id="preferredRoom3" list="spacesDatalist" maxlength="100" placeholder="第 2 志願也排不到時的備選">
+                <p style="margin:6px 0 0;font-size:13px;color:#5b7088;">志願排課不是先搶先贏：同時段、同教室都可以填，最後由管理員統一調整。</p>
 
                 <div class="form-action-row">
                     <button type="submit">送出課程</button>

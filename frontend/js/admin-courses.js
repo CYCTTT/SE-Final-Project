@@ -39,6 +39,8 @@ const effectiveEndDate = document.getElementById("effectiveEndDate");
 const startTime = document.getElementById("startTime");
 const endTime = document.getElementById("endTime");
 const preferredRoom = document.getElementById("preferredRoom");
+const preferredRoom2 = document.getElementById("preferredRoom2");
+const preferredRoom3 = document.getElementById("preferredRoom3");
 
 const singleDateGroup = document.getElementById("singleDateGroup");
 const weeklyDateGroup = document.getElementById("weeklyDateGroup");
@@ -429,7 +431,7 @@ function renderCourseTable() {
             course.teacher_name || course.teacher_username,
             formatCourseDate(course),
             timeRange,
-            course.preferred_room || "未指定"
+            formatRoomPreferences(course)
         ];
 
         values.forEach(value => {
@@ -579,6 +581,8 @@ function editCourse(course) {
     startTime.value = String(course.start_time).slice(0, 5);
     endTime.value = String(course.end_time).slice(0, 5);
     preferredRoom.value = course.preferred_room || "";
+    preferredRoom2.value = course.preferred_room_2 || "";
+    preferredRoom3.value = course.preferred_room_3 || "";
 
     formTitle.textContent = "修改課程";
     deleteEditingCourseButton.hidden = false;
@@ -621,7 +625,9 @@ courseForm.addEventListener("submit", async event => {
         effective_end_date: recurrenceType.value === "weekly" ? effectiveEndDate.value : null,
         start_time: startTime.value,
         end_time: endTime.value,
-        preferred_room: preferredRoom.value.trim() || null
+        preferred_room: preferredRoom.value.trim() || null,
+        preferred_room_2: preferredRoom2.value.trim() || null,
+        preferred_room_3: preferredRoom3.value.trim() || null
     };
 
     const id = courseId.value;

@@ -121,6 +121,8 @@ CREATE TABLE public.courses (
     created_by bigint NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    preferred_room_2 character varying(100),
+    preferred_room_3 character varying(100),
     CONSTRAINT courses_date_check CHECK (((((recurrence_type)::text = 'single'::text) AND (course_date IS NOT NULL) AND (weekday IS NULL) AND (effective_start_date IS NULL) AND (effective_end_date IS NULL)) OR (((recurrence_type)::text = 'weekly'::text) AND (course_date IS NULL) AND (weekday IS NOT NULL) AND (effective_start_date IS NOT NULL) AND (effective_end_date IS NOT NULL) AND (effective_start_date <= effective_end_date)))),
     CONSTRAINT courses_recurrence_type_check CHECK (((recurrence_type)::text = ANY ((ARRAY['single'::character varying, 'weekly'::character varying])::text[]))),
     CONSTRAINT courses_time_check CHECK ((start_time < end_time)),

@@ -1,6 +1,6 @@
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from datetime import date, time
 from typing import Optional
 
@@ -126,6 +126,21 @@ def _validate_course_schedule(data) -> None:
         )
 
 
+def _check_teacher_time_conflicts(*args, **kwargs) -> None:
+    """教師端：只檢查老師自己的時間重疊，不檢查教室衝堂（志願交給管理員調整）。"""
+    kwargs["check_room"] = False
+    _check_course_self_conflicts(*args, **kwargs)
+
+
+def _room_pref_update_args(data) -> tuple:
+    """修改課程時，未傳入第 2、3 志願就保留原值。"""
+    fields = data.model_fields_set
+    return (
+        "preferred_room_2" in fields, data.preferred_room_2,
+        "preferred_room_3" in fields, data.preferred_room_3,
+    )
+
+
 def _check_course_self_conflicts(
     cur,
     teacher_id: int,
@@ -138,8 +153,12 @@ def _check_course_self_conflicts(
     start_time: time,
     end_time: time,
     exclude_course_id: Optional[int] = None,
+    check_room: bool = True,
 ) -> None:
-    """儲存前阻擋同一老師或同一希望教室的課程衝堂。"""
+    """儲存前阻擋同一老師（及，管理員端的）同一教室的課程衝堂。
+
+    志願排課不是先搶先贏：教師端 check_room=False，教室衝堂留給管理員統一調整。
+    """
     exclude_sql = " AND c.id <> %s" if exclude_course_id is not None else ""
     extra_params = (exclude_course_id,) if exclude_course_id is not None else ()
 
@@ -200,7 +219,7 @@ def _check_course_self_conflicts(
 
     # 2. 檢查同一教室是否衝堂
     room = (preferred_room or "").strip()
-    if room:
+    if room and check_room:
         cur.execute(
             f"""
             SELECT c.id, c.course_name, c.start_time, c.end_time, COALESCE(u.full_name, u.username)
@@ -248,6 +267,25 @@ class CourseCreate(BaseModel):
     end_time: time
 
     preferred_room: Optional[str] = Field(default=None, max_length=100)
+    # 第 2、3 志願教室（選填）；未傳入時修改課程會保留原值
+    preferred_room_2: Optional[str] = Field(default=None, max_length=100)
+    preferred_room_3: Optional[str] = Field(default=None, max_length=100)
+
+    @model_validator(mode="after")
+    def _normalize_room_preferences(self):
+        for name in ("preferred_room", "preferred_room_2", "preferred_room_3"):
+            current = getattr(self, name)
+            value = (current or "").strip() or None
+            if value != current:  # 沒變就不要 setattr，以免未傳入的欄位被視為「已傳入」
+                setattr(self, name, value)
+        if self.preferred_room_2 and not self.preferred_room:
+            raise ValueError("請先填寫第 1 志願教室，再填第 2 志願")
+        if self.preferred_room_3 and not self.preferred_room_2:
+            raise ValueError("請先填寫第 2 志願教室，再填第 3 志願")
+        rooms = [r.lower() for r in (self.preferred_room, self.preferred_room_2, self.preferred_room_3) if r]
+        if len(rooms) != len(set(rooms)):
+            raise ValueError("各志願教室不可重複")
+        return self
 
 # -------------------------
 # 管理員新增／修改課程資料格式
@@ -271,6 +309,25 @@ class AdminCourseCreate(BaseModel):
     end_time: time
 
     preferred_room: Optional[str] = Field(default=None, max_length=100)
+    # 第 2、3 志願教室（選填）；未傳入時修改課程會保留原值
+    preferred_room_2: Optional[str] = Field(default=None, max_length=100)
+    preferred_room_3: Optional[str] = Field(default=None, max_length=100)
+
+    @model_validator(mode="after")
+    def _normalize_room_preferences(self):
+        for name in ("preferred_room", "preferred_room_2", "preferred_room_3"):
+            current = getattr(self, name)
+            value = (current or "").strip() or None
+            if value != current:  # 沒變就不要 setattr，以免未傳入的欄位被視為「已傳入」
+                setattr(self, name, value)
+        if self.preferred_room_2 and not self.preferred_room:
+            raise ValueError("請先填寫第 1 志願教室，再填第 2 志願")
+        if self.preferred_room_3 and not self.preferred_room_2:
+            raise ValueError("請先填寫第 2 志願教室，再填第 3 志願")
+        rooms = [r.lower() for r in (self.preferred_room, self.preferred_room_2, self.preferred_room_3) if r]
+        if len(rooms) != len(set(rooms)):
+            raise ValueError("各志願教室不可重複")
+        return self
 
 # -------------------------
 # 老師新增課程
@@ -340,7 +397,7 @@ def create_course(data: CourseCreate, request: Request):
     # 寫入資料庫
     with get_connection() as conn:
         with conn.cursor() as cur:
-            _check_course_self_conflicts(
+            _check_teacher_time_conflicts(
                 cur,
                 user_id,
                 data.preferred_room,
@@ -376,11 +433,13 @@ def create_course(data: CourseCreate, request: Request):
                     start_time,
                     end_time,
                     preferred_room,
+                    preferred_room_2,
+                    preferred_room_3,
                     created_by
                 )
                 VALUES (
                     %s, %s, %s, %s, %s,
-                    %s, %s, %s, %s, %s, %s
+                    %s, %s, %s, %s, %s, %s, %s, %s
                 )
                 RETURNING id
                 """,
@@ -395,6 +454,8 @@ def create_course(data: CourseCreate, request: Request):
                     data.start_time,
                     data.end_time,
                     data.preferred_room,
+                    data.preferred_room_2,
+                    data.preferred_room_3,
                     user_id
                 )
             )
@@ -430,7 +491,9 @@ def get_my_courses(request: Request):
                     effective_end_date,
                     start_time,
                     end_time,
-                    preferred_room
+                    preferred_room,
+                    preferred_room_2,
+                    preferred_room_3
                 FROM courses
                 WHERE teacher_id = %s
                 ORDER BY
@@ -456,7 +519,9 @@ def get_my_courses(request: Request):
             "effective_end_date": row[6],
             "start_time": row[7],
             "end_time": row[8],
-            "preferred_room": row[9]
+            "preferred_room": row[9],
+            "preferred_room_2": row[10],
+            "preferred_room_3": row[11]
         })
 
     return {
@@ -537,7 +602,7 @@ def update_course(
     # 更新資料庫，只允許修改自己的課程
     with get_connection() as conn:
         with conn.cursor() as cur:
-            _check_course_self_conflicts(
+            _check_teacher_time_conflicts(
                 cur,
                 user_id,
                 data.preferred_room,
@@ -574,6 +639,8 @@ def update_course(
                     start_time = %s,
                     end_time = %s,
                     preferred_room = %s,
+                    preferred_room_2 = CASE WHEN %s THEN %s ELSE preferred_room_2 END,
+                    preferred_room_3 = CASE WHEN %s THEN %s ELSE preferred_room_3 END,
                     updated_at = NOW()
                 WHERE id = %s
                   AND teacher_id = %s
@@ -589,6 +656,7 @@ def update_course(
                     data.start_time,
                     data.end_time,
                     data.preferred_room,
+                    *_room_pref_update_args(data),
                     course_id,
                     user_id
                 )
@@ -671,7 +739,9 @@ def get_all_courses(request: Request):
                     c.effective_end_date,
                     c.start_time,
                     c.end_time,
-                    c.preferred_room
+                    c.preferred_room,
+                    c.preferred_room_2,
+                    c.preferred_room_3
                 FROM courses c
                 JOIN users u ON c.teacher_id = u.id
                 ORDER BY
@@ -699,7 +769,9 @@ def get_all_courses(request: Request):
             "effective_end_date": row[9],
             "start_time": row[10],
             "end_time": row[11],
-            "preferred_room": row[12]
+            "preferred_room": row[12],
+            "preferred_room_2": row[13],
+            "preferred_room_3": row[14]
         })
 
     return {
@@ -1085,11 +1157,13 @@ def admin_create_course(data: AdminCourseCreate, request: Request):
                     start_time,
                     end_time,
                     preferred_room,
+                    preferred_room_2,
+                    preferred_room_3,
                     created_by
                 )
                 VALUES (
                     %s, %s, %s, %s, %s,
-                    %s, %s, %s, %s, %s, %s
+                    %s, %s, %s, %s, %s, %s, %s, %s
                 )
                 RETURNING id
                 """,
@@ -1104,6 +1178,8 @@ def admin_create_course(data: AdminCourseCreate, request: Request):
                     data.start_time,
                     data.end_time,
                     data.preferred_room,
+                    data.preferred_room_2,
+                    data.preferred_room_3,
                     admin_id
                 )
             )
@@ -1245,6 +1321,8 @@ def admin_update_course(
                     start_time = %s,
                     end_time = %s,
                     preferred_room = %s,
+                    preferred_room_2 = CASE WHEN %s THEN %s ELSE preferred_room_2 END,
+                    preferred_room_3 = CASE WHEN %s THEN %s ELSE preferred_room_3 END,
                     updated_at = NOW()
                 WHERE id = %s
                 RETURNING id
@@ -1260,6 +1338,7 @@ def admin_update_course(
                     data.start_time,
                     data.end_time,
                     data.preferred_room,
+                    *_room_pref_update_args(data),
                     course_id
                 )
             )
