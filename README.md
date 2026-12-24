@@ -5,12 +5,14 @@
 ## 線上展示網址
 
 - 系統首頁：https://se-final-project-uj94-lilac.vercel.app/
-- API 文件：https://se-final-project-uj94-lilac.vercel.app/docs
+- API 文件（Swagger）僅在本機啟動後端時提供：http://127.0.0.1:8000/docs
 
 ## 資料庫設定
 
 本專案使用 PostgreSQL（託管於 Neon），完整資料表結構與索引定義放置於 `database/schema.sql`。
 若需於新環境建立資料庫，請於 PostgreSQL 或 Neon SQL Editor 執行 `database/schema.sql`，並可視需要執行 `seed_spaces.py` 與 `sql/module2_borrow.sql` 匯入預設空間與可借用物品測試資料。
+
+> 注意：`schema.sql` 只含資料表結構，**不含任何使用者帳號**。下方「預設測試帳號」存在於繳交時提供 `.env` 所連線的 Neon 雲端資料庫中；若改用自己建立的新資料庫，需自行註冊帳號並將其 `role`／`status` 在資料庫中改為 `admin`／`approved`，才能取得第一個管理員。
 
 ## 組員資料與分工
 
@@ -45,9 +47,10 @@
 
 ### 3. 志願排課
 - 教師可新增、修改與刪除自己的排課需求（支援單次課程與每週固定課程，選擇課程、日期、時段與希望教室），並以清單或週表檢視個人課程。
+- 志願排課**不是先搶先贏**：教師端不會因為教室已被其他課程使用而被擋下，除了自己的課程時間不可重疊；並可另外填寫**第 2、3 志願教室（選填）**，最後由管理員統一調整。
 - 管理員可新增、編輯、刪除所有課程並指派授課教師。
 - 管理員**週行事曆支援滑鼠 Drag & Drop 拖曳調整課程日期與時段**，暫存異動後點擊「**儲存變更**」才寫入資料庫。
-- 支援**同位教師**與**同一希望教室**的時間衝突（衝堂）檢查清單。
+- 管理員端支援**同位教師**與**同一希望教室**的時間衝突（衝堂）檢查清單；管理員新增或修改課程時，會阻擋教師自身時間重疊、教室衝堂，以及與已預約借用的衝突（衝堂檢查以第 1 志願教室為準）。
 
 ### 4. 共用帳號系統與跨模組整合
 - 支援學生及教師註冊，新註冊帳號須經管理員審核（核准／駁回）後方可登入。
@@ -93,7 +96,10 @@ pip install -r requirements.txt
 
 ### 4. 設定環境變數
 
-參考 `.env.example`，在專案根目錄建立自己的 `.env`，並設定資料庫連線資訊及 Session Secret。
+參考 `.env.example`，在專案根目錄建立自己的 `.env`，至少需設定下列兩項（缺少 `SESSION_SECRET` 後端將無法啟動）：
+
+- `DATABASE_URL`：PostgreSQL（Neon）連線字串
+- `SESSION_SECRET`：Session 簽章用的隨機字串
 
 請勿將 `.env` 或真實密碼提交至 GitHub。
 
@@ -105,7 +111,11 @@ uvicorn main:app --reload
 
 ### 6. 開啟前端
 
-使用 Live Server 開啟 `frontend` 中的 HTML 頁面。
+後端同時會提供前端頁面，啟動後直接用瀏覽器開啟：
+
+- 系統首頁：http://127.0.0.1:8000/frontend/index.html
+
+> 建議使用上方網址，登入的 Session Cookie 與 API 在同一個網址下最穩定。若改用 Live Server（例如 `http://localhost:5500`），請以同一個主機名稱（`localhost` 或 `127.0.0.1`）開啟頁面，不要混用。
 
 後端預設網址：
 
